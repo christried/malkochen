@@ -126,15 +126,13 @@ export const de = {
   // The Changelog (pages/changelog.vue, #354): its title, also the link at
   // the end of Your Settings and under the sign-in screen; `current` says
   // which Version you have, under that link, and `isNew` marks it while the
-  // app's Version is newer than the last one you opened it in. `unreleased`
-  // heads what's live but in no Version yet; `sections` name Keep a
-  // Changelog's sections.
+  // app's Version is newer than the last one you opened it in. `sections`
+  // name Keep a Changelog's sections.
   changelog: {
     title: 'Was ist neu',
     back: 'Zurück',
     current: (version: string) => `Du nutzt malkochen ${version}.`,
     isNew: 'Neu',
-    unreleased: 'Gerade neu',
     eyebrow: 'Versionen',
     versionPrefix: 'Version ',
     newest: 'Neueste',

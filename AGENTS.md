@@ -2,7 +2,7 @@
 
 A shared board for collecting food found online and organising what to cook.
 
-- Domain language: `CONTEXT.md`. Decisions: `docs/adr/`. Running, testing, deploying and Releases: `docs/development.md`.
+- Domain language: `CONTEXT.md`. Decisions: `docs/adr/`. Running, testing and deploying: `docs/development.md`.
 - `staging` is the default branch: branch from it and open PRs into it. `main` changes only through a Release or a hotfix.
 - A change users notice goes into all three changelogs in the same PR: `CHANGELOG.md`, `CHANGELOG.de.md`, `CHANGELOG.it.md`.
 - Never start the Email Digest on Staging: its data copy holds real addresses.

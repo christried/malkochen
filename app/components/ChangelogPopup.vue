@@ -5,7 +5,7 @@ import { unseenReleases } from '~~/shared/changelog'
 // The Changelog Popup (CONTEXT.md, #406, decided on #392: B): a centred card
 // over the Board with Topfbert, "Was ist neu" and every Version newer than
 // the one the user saw, newest first, in their language, from the same
-// Changelog files the page uses ("Gerade neu" isn't in it). Closing it,
+// Changelog files the page uses. Closing it,
 // whichever way, marks the Version as seen, as opening the Changelog does,
 // so Your Settings' "Neu" goes too. "Alle Änderungen" opens the whole
 // Changelog. BoardScreen decides when it is due and loads it lazily, so the

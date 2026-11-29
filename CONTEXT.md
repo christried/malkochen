@@ -249,7 +249,7 @@ Everything that happens in malkochen, one event each time, on Boards and around 
 _Avoid_: Activity feed, audit log, Dish History
 
 **Changelog**:
-The page listing what changed for users in each Version ("Was ist neu"), newest first, with what's Staged but not yet Released on top ("Gerade neu", so only Staging ever shows it). Only what users notice goes in.
+The page listing what changed for users in each Version ("Was ist neu"), newest first. Only what users notice goes in.
 _Avoid_: Release notes, updates, news
 
 **Changelog Popup**:
