@@ -65,7 +65,7 @@ function card(page: Page, version: string) {
 // The Version cards' numbers, newest first.
 async function cardVersions(page: Page) {
   const ids = await page.locator('main section[id^="changelog-"]').evaluateAll(cards => cards.map(card => card.id))
-  return ids.filter(id => id !== 'changelog-unreleased').map(id => id.replace('changelog-', ''))
+  return ids.map(id => id.replace('changelog-', ''))
 }
 
 test('on desktop a rail lists the Versions, follows the one in view and takes you to another', async ({ page }) => {
@@ -75,7 +75,7 @@ test('on desktop a rail lists the Versions, follows the one in view and takes yo
   expect(versions[0]).toBe(NEWEST)
 
   const rail = page.getByRole('navigation', { name: 'Versionen' })
-  const links = rail.getByRole('link').filter({ hasNotText: 'Gerade neu' })
+  const links = rail.getByRole('link')
   await expect(links).toHaveCount(versions.length)
   expect(await links.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual(versions.map(v => `#changelog-${v}`))
   // Before any scroll, the first entry is the current one.

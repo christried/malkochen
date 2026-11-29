@@ -10,18 +10,6 @@ malkochen runs in three places. Each has its own database, images, accounts and 
 - **Staging**: the Operator's copy at `https://staging.malkochen.christried.me`, deployed from the `staging` branch. Its database is a copy of production's data, so its writes stay in that copy. It is behind the Vercel login: the agent reaches it through the Vercel MCP (`web_fetch_vercel_url`) or a Chrome that is signed in to Vercel, and a phone signs in to Vercel in Chrome first. Staging installs as "malkochen Staging", and every page shows a small "Staging" label.
 - **Production**: deployed from `main`. Users only get what a Release has brought there.
 
-## Working a ticket, a Release and a hotfix
-
-**A ticket.** Branch from `staging`, the default branch, and open a PR into `staging` with `Closes #n`. Merge it with a merge commit once CI is green. No approval is needed, and nobody bypasses the rules. Then check that the Staging deploy is READY with its migration applied (the build log says "Migrations applied."), and try the change in Chrome on Staging, signed in as the Operator. Device checks (`ready-for-human`) happen on Staging, on the phone. A merged ticket is Staged: it is on Staging, not yet in production.
-
-**A Release**, when the Operator says "Release".
-
-1. A PR into `staging` dates everything under `## [Unreleased]` as one Version: the newest Version plus one (a minor only after the Operator's yes). Merge it on green CI. Then check that the Staging deploy is READY with its migration applied, and that on Staging the new Version and its Changelog Popup show: the agent sees them in Chrome or through the Vercel MCP `web_fetch_vercel_url`, since Staging is behind the Vercel login. Only after that check:
-2. A PR `staging` → `main` titled "Release x.y.z", merged on green CI with a merge commit.
-3. Tag the merge commit on `main` as `vx.y.z` and push the tag. Check that the production deploy is READY with its migration applied, then smoke-test production.
-
-**A hotfix.** A fix that can't wait is a Release of its own. Branch from `main` and open a PR into `main` with a patch Version: `main`'s newest Version plus one, dated, in all three Changelog files, with the link references and `package.json`. Merge it on green CI, check the production deploy is READY with its migration applied, and tag the merge commit `vx.y.z`. The same day, open a PR `main` → `staging`. Its Changelog files will conflict: keep the lines under `[Unreleased]` above the hotfix's Version, then run `pnpm vitest run tests/client/changelog.test.ts`.
-
 **Staging's daily jobs** don't run: Vercel runs crons in production only. Never start the Email Digest (`/api/cron/email-digest`) on Staging: its copy holds real addresses, so it would mail real users.
 
 ## Local setup

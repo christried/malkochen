@@ -390,7 +390,8 @@ test('"Einplanen" in the Dish detail plans the Dish on the chosen day, today or 
   await expect(picker.locator('[data-pick-day]')).toHaveCount(7)
   const monday = nextMonday()
   await picker.locator(`[data-pick-day="${monday}"]`).click()
-  const later = `Für ${de.week.dayName(monday)} eingeplant.`
+  // On a Sunday next Monday is tomorrow, which the toast calls „morgen“.
+  const later = de.week.planned(monday, today())
   await expect(page.getByText(later)).toBeVisible()
   await page.getByRole('button', { name: 'Rückgängig' }).click()
   await expect(page.getByText(later)).toBeHidden()

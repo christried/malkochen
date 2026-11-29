@@ -2,8 +2,6 @@
 
 Was sich bei malkochen für die geändert hat, die es nutzen, das Neueste zuerst. In der App unter „Was ist neu“ (/changelog). Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Die Abschnittsnamen (Added, Changed, Removed, Fixed, Security) bleiben in jeder Sprache englisch: Die App zeigt sie übersetzt. Die englische Fassung ist `CHANGELOG.md`, die italienische `CHANGELOG.it.md`, alle drei ändern sich im selben PR.
 
-## [Unreleased]
-
 ## [1.3.1] - 2026-11-13
 
 ### Added
@@ -102,7 +100,6 @@ Was sich bei malkochen für die geändert hat, die es nutzen, das Neueste zuerst
 - Offen für alle: Jede und jeder kann sich anmelden, mit Google oder einem Code, den wir dir mailen, und lösch dein Konto selbst, wann immer du willst.
 - Was ist neu: diese Seite, ganz unten in deinen Einstellungen verlinkt und nach jedem Update mit „Neu“ markiert.
 
-[Unreleased]: https://github.com/christried/malkochen/compare/v1.3.1...HEAD
 [1.3.1]: https://github.com/christried/malkochen/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/christried/malkochen/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/christried/malkochen/compare/v1.2.0...v1.2.1

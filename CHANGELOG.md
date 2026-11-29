@@ -2,8 +2,6 @@
 
 What changed in malkochen for the people using it, newest first. Shown in the app under "What's new" (/changelog). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the section names (Added, Changed, Removed, Fixed, Security) stay in English in every language's file: the app shows them translated. The German and Italian versions are `CHANGELOG.de.md` and `CHANGELOG.it.md`, changed in the same PR as this one.
 
-## [Unreleased]
-
 ## [1.3.1] - 2026-11-13
 
 ### Added
@@ -102,7 +100,6 @@ What changed in malkochen for the people using it, newest first. Shown in the ap
 - Open to everyone: anyone can sign up, with Google or a code we email you, and delete your account yourself whenever you like.
 - What’s new: this page, linked at the end of your settings and marked New after every update.
 
-[Unreleased]: https://github.com/christried/malkochen/compare/v1.3.1...HEAD
 [1.3.1]: https://github.com/christried/malkochen/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/christried/malkochen/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/christried/malkochen/compare/v1.2.0...v1.2.1
