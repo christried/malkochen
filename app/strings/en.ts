@@ -112,7 +112,6 @@ export const en: Strings = {
     back: 'Back',
     current: (version: string) => `You're on malkochen ${version}.`,
     isNew: 'New',
-    unreleased: 'Just landed',
     eyebrow: 'Versions',
     versionPrefix: 'Version ',
     newest: 'Latest',
