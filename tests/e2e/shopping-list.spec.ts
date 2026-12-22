@@ -4,7 +4,7 @@ import { ALLOWLISTED } from '../support/test-auth-env'
 import { signIn } from './auth'
 import { gotoHydrated, reloadHydrated } from './hydration'
 import { removeUsers } from './seed'
-import { addDish, newBoard, nextMonday, planOn, today } from './week'
+import { addDish, newBoard, nextMonday, planOn, today, weekAtRest } from './week'
 
 // The Shopping List (#536, #537; CONTEXT.md: Shopping List, Shopping Item):
 // the switch to it, typing items, ticking, changing and removing them,
@@ -407,6 +407,7 @@ test('on a phone the "Woche auf die Einkaufsliste" line sits under the week titl
   await planOn(page, boardId, await addDish(page, boardId, 'Gemüsepfanne'), today())
   await gotoHydrated(page, `/b/${boardId}`)
   await radio(page, 'Woche').click()
+  await weekAtRest(page)
 
   const title = (await page.getByTestId('week-title').boundingBox())!
   const button = (await page.locator('[data-put-week-on]').boundingBox())!
@@ -428,6 +429,7 @@ test('on the desktop the "Woche auf die Einkaufsliste" pill sits in the header r
   const boardId = await newBoard(page, 'Schreibtischwochenzeile')
   await gotoHydrated(page, `/b/${boardId}`)
   await radio(page, 'Woche').click()
+  await weekAtRest(page)
 
   const header = async () => ({
     button: (await page.locator('[data-put-week-on]').boundingBox())!,

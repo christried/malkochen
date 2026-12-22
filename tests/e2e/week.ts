@@ -45,6 +45,15 @@ export function plannedTitles(list: Locator) {
   return list.getByRole('link')
 }
 
+// Waits until the Week Plan stands still: switched to, it slides in from the
+// side and its days rise one after another, so what is measured or clicked by
+// its place meanwhile is somewhere else a moment later.
+export async function weekAtRest(page: Page) {
+  await page.getByTestId('week-plan').evaluate(el => Promise.allSettled(el.getAnimations({ subtree: true })
+    .filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime))
+    .map(a => a.finished)))
+}
+
 // A mouse picking a Planned Dish up by its middle and letting go at `to`.
 export async function mouseDrag(page: Page, from: Locator, to: { x: number, y: number }) {
   const box = (await from.boundingBox())!

@@ -9,7 +9,7 @@ import { confetti, gekochtPill } from './celebration'
 import { gotoHydrated, reloadHydrated } from './hydration'
 import { inviteToken } from './invite'
 import { removeUsers } from './seed'
-import { addDish, boardMembers, dayList, mouseDrag, newBoard, nextMonday, planOn, plannedTitles, seedCookingDaysAgo, setCook, today } from './week'
+import { addDish, boardMembers, dayList, mouseDrag, newBoard, nextMonday, planOn, plannedTitles, seedCookingDaysAgo, setCook, today, weekAtRest } from './week'
 
 // The Week Plan view (#517; CONTEXT.md: Week Plan, Planned Dish): the switch
 // to it, the week and browsing it, planning with "+", moving, reordering and
@@ -33,6 +33,7 @@ async function openWeek(page: Page, boardId: string) {
   await gotoHydrated(page, `/b/${boardId}`)
   await radio(page, 'Woche').click()
   await expect(weekPlan(page)).toBeVisible()
+  await weekAtRest(page)
 }
 
 // The list of a day on the open week, by its name ("Montag, 23. November").
