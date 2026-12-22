@@ -80,11 +80,13 @@ export async function seedOldInviteToken(boardId: string): Promise<string> {
 // tests each need that start, whatever the test before them left.
 export async function resetBoard(page: Page) {
   const boardId = await landingBoardId(page)
+  // Renamed as the app does it: its Address goes back with its name.
+  const renamed = await page.request.patch(`/api/boards/${boardId}`, { data: { name: 'Meine Küche', emoji: '🍲' } })
+  if (!renamed.ok()) throw new Error(`resetBoard: ${renamed.status()} ${await renamed.text()}`)
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
   await client.connect()
   try {
     await client.query('begin')
-    await client.query(`update board set name = 'Meine Küche', emoji = '🍲' where id = $1`, [boardId])
     await replaceColumns(client, boardId, [
       { name: 'Ideen', subtitle: 'Worauf hast du Lust?' },
       { name: 'Diese Woche', subtitle: 'Das steht an.' },
