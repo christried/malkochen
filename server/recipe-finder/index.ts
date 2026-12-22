@@ -57,19 +57,24 @@ function recipeOf(lines: RecipeLines): RecipeLines | null {
   return recipe.ingredients.length > 0 || recipe.steps.length > 0 ? recipe : null
 }
 
-// The amounts in lines: every number in them, in no order (a translation may
-// put "2 (400 g) cans" another way round).
+// The amounts in lines: every number in each line, in no order (a translation
+// may put "2 (400 g) cans" another way round). Only the digits count, not how
+// a language writes them: "½" is "1/2", "1.5" is "1,5", "1,000" is "1.000" or
+// "1000", and any dash makes a range. A number written as a word is none.
 function numbersIn(lines: string[]): string {
-  return lines.map(line => (line.match(/\p{N}+/gu) ?? []).toSorted().join(' ')).join('\n')
+  return lines.map((line) => {
+    // NFKC writes "½" as "1⁄2"; the space keeps "1½" from becoming "11⁄2".
+    const digits = line.replace(/\p{No}/gu, ' $&').normalize('NFKC').replace(/(?<=\d)[.,](?=\d{3}(?!\d))/g, '')
+    return (digits.match(/\d+/g) ?? []).toSorted().join(' ')
+  }).join('\n')
 }
 
 // Whether `translated` can be `recipe` in another language: line for line, with
-// the same numbers in the Ingredients. Not so if the model added, joined,
-// dropped or converted something.
+// the same numbers in each Ingredient and each Step. Not so if the model added,
+// joined, dropped or converted something.
 function sameRecipe(recipe: RecipeLines, translated: RecipeLines): boolean {
-  return translated.ingredients.length === recipe.ingredients.length
-    && translated.steps.length === recipe.steps.length
-    && numbersIn(translated.ingredients) === numbersIn(recipe.ingredients)
+  return (['ingredients', 'steps'] as const).every(list => translated[list].length === recipe[list].length
+    && numbersIn(translated[list]) === numbersIn(recipe[list]))
 }
 
 // The link the model named in a Caption, if it is one the Caption really

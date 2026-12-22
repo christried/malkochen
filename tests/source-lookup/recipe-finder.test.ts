@@ -522,6 +522,47 @@ describe('the language of the Recipe', () => {
     }
   })
 
+  // What becomes of one Step, translated as `translated`.
+  const stepAfter = async (written: string, translated: string) => {
+    const { find } = finderWith({ outcome: 'found', recipe: { ingredients: ['1 egg'], steps: ['Mix.', written] } }, null, {
+      translation: { outcome: 'translated', ingredients: ['1 Ei'], steps: ['Verrühren.', translated] },
+    })
+    const found = await find(SOURCE)
+    return found.outcome === 'found' ? found.recipe.steps : null
+  }
+
+  test.each([
+    ['Bake at 350°F for 20 minutes.', 'Bei 175 Grad 25 Minuten backen.'],
+    ['Bake at 350°F for 20 minutes.', 'Bei 350°F backen.'],
+    ['Bake until golden.', '20 Minuten goldbraun backen.'],
+    ['Add 1.5 cups of milk.', '15 cups Milch dazugeben.'],
+    ['Add ½ cup of milk.', '¼ cup Milch dazugeben.'],
+    ['Simmer for 10-12 minutes.', '10 Minuten köcheln.'],
+  ])('a translation that changes an amount in a Step is not taken: %j as %j', async (written, translated) => {
+    expect(await stepAfter(written, translated)).toEqual(['Mix.', written])
+  })
+
+  test('nor is one that moves an amount to another Step', async () => {
+    const recipe = { ingredients: [], steps: ['Fry for 5 minutes.', 'Rest for 10 minutes.'] }
+    const { find } = finderWith({ outcome: 'found', recipe }, null, {
+      translation: { outcome: 'translated', ingredients: [], steps: ['10 Minuten braten.', '5 Minuten ruhen lassen.'] },
+    })
+    expect(await find(SOURCE)).toMatchObject({ outcome: 'found', recipe })
+  })
+
+  test.each([
+    ['Bake at 350°F for 20 minutes.', '20 Minuten bei 350°F backen.'],
+    ['Add 1.5 cups of milk.', '1,5 cups Milch dazugeben.'],
+    ['Add 1/2 cup of milk.', '½ cup Milch dazugeben.'],
+    ['Add 1 1/2 cups of milk.', '1½ cups Milch dazugeben.'],
+    ['Pour in 1,000 ml of water.', '1.000 ml Wasser angießen.'],
+    ['Pour in 1,000 ml of water.', '1000 ml Wasser angießen.'],
+    ['Simmer for 10-12 minutes.', '10 – 12 Minuten köcheln.'],
+    ['Add two eggs, one at a time.', 'Zwei Eier dazugeben, eins nach dem anderen.'],
+  ])('one that only writes its numbers the other language\'s way is: %j as %j', async (written, translated) => {
+    expect(await stepAfter(written, translated)).toEqual(['Verrühren.', translated])
+  })
+
   test('the translator is given the lines within the limits, and its own are held to them', async () => {
     const { find, translated } = finderWith({ outcome: 'found', recipe: { ingredients: ['z'.repeat(300), ' '], steps: [] } }, null, {
       translation: { outcome: 'translated', ingredients: ['ß'.repeat(300)], steps: [] },
