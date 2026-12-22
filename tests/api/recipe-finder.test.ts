@@ -3,7 +3,7 @@ import type { AdminEventPage } from '../../shared/admin'
 import type { AdminRecipeFinderUser, RecipeFinderStatus } from '../../shared/recipe-finder'
 import { startResendService, type ResendService } from '../support/resend-service'
 import { OPERATOR } from '../support/test-auth-env'
-import { ALLOWLISTED, signIn, type Caller } from './client'
+import { signIn, type Caller } from './client'
 import { watchEvents } from './event-log'
 import { endLimitWindow, useUpLimit } from './time-travel'
 
@@ -12,17 +12,16 @@ import { endLimitWindow, useUpLimit } from './time-travel'
 // switches it on or off, from the Admin Page. The users below are used by
 // this file only.
 
-const user = (name: string) => ALLOWLISTED[ALLOWLISTED.indexOf(`${name}@example.com` as typeof ALLOWLISTED[number])]!
-const LAMPORT = user('lamport')
-const HOARE = user('hoare')
-const BACKUS = user('backus')
-const MCCARTHY = user('mccarthy')
-const WIRTH = user('wirth')
-const KAY = user('kay')
-const IVERSON = user('iverson')
-const HAZELHURST = user('hazelhurst')
-const AMBROSE = user('ambrose')
-const THIBAULT = user('thibault')
+const LAMPORT = 'lamport@example.com'
+const HOARE = 'hoare@example.com'
+const BACKUS = 'backus@example.com'
+const MCCARTHY = 'mccarthy@example.com'
+const WIRTH = 'wirth@example.com'
+const KAY = 'kay@example.com'
+const IVERSON = 'iverson@example.com'
+const HAZELHURST = 'hazelhurst@example.com'
+const AMBROSE = 'ambrose@example.com'
+const THIBAULT = 'thibault@example.com'
 
 let resend: ResendService
 

@@ -18,8 +18,8 @@ import { databaseRows } from './time-travel'
 // an hour. Made-up text and addresses only. Each test sends from an IP
 // address of its own (x-forwarded-for, as Vercel sets it). These two users
 // are used by this file only.
-const BOCUSE = ALLOWLISTED[234]
-const PEPIN = ALLOWLISTED[235]
+const BLANC = ALLOWLISTED[261]
+const VERGE = ALLOWLISTED[262]
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -85,20 +85,20 @@ describe('a Feedback that arrives', () => {
   })
 
   test('signed in, nothing about the account goes along, and the Event Log says nothing', async () => {
-    const bocuse = await signIn(BOCUSE)
-    const { id } = await (await bocuse.fetch('/api/me')).json() as { id: string }
+    const blanc = await signIn(BLANC)
+    const { id } = await (await blanc.fetch('/api/me')).json() as { id: string }
     const events = () => databaseRows('select id from event_log where user_id = $1', [id])
     const before = (await events()).length
 
-    expect((await send(idea(), { as: bocuse })).status).toBe(204)
+    expect((await send(idea(), { as: blanc })).status).toBe(204)
 
     expect(service.requests.map(r => r.body)).toEqual([{ kind: 'idea', text: 'Ein Fach für Reste', appVersion: TEST_VERSION }])
     expect(await events()).toHaveLength(before)
   })
 
   test('someone who is still to pick their Username can send one too', async () => {
-    const pepin = await signIn(PEPIN, { username: 'none' })
-    expect((await send(idea(), { as: pepin })).status).toBe(204)
+    const verge = await signIn(VERGE, { username: 'none' })
+    expect((await send(idea(), { as: verge })).status).toBe(204)
     expect((await counted())[0]!.user_id).not.toBeNull()
   })
 })
@@ -210,16 +210,16 @@ describe('the limits', () => {
   }
 
   test('one account sends 5 an hour, from whatever address, and the next goes through when the first is an hour old', async () => {
-    const bocuse = await signIn(BOCUSE)
-    for (let n = 0; n < 5; n++) expect((await send(idea(), { as: bocuse })).status).toBe(204)
-    await expectLimited(await send(idea(), { as: bocuse }), 'person', 60)
+    const blanc = await signIn(BLANC)
+    for (let n = 0; n < 5; n++) expect((await send(idea(), { as: blanc })).status).toBe(204)
+    await expectLimited(await send(idea(), { as: blanc }), 'person', 60)
     expect(service.requests).toHaveLength(5)
 
     // The first of them ten minutes before the others.
     await databaseRows('update feedback_send set sent_at = sent_at - interval \'10 minutes\' where id = (select id from feedback_send order by sent_at limit 1)')
-    await expectLimited(await send(idea(), { as: bocuse }), 'person', 50)
+    await expectLimited(await send(idea(), { as: blanc }), 'person', 50)
     await databaseRows('update feedback_send set sent_at = sent_at - interval \'50 minutes\' where id = (select id from feedback_send order by sent_at limit 1)')
-    expect((await send(idea(), { as: bocuse })).status).toBe(204)
+    expect((await send(idea(), { as: blanc })).status).toBe(204)
     expect(await counted()).toHaveLength(5)
   })
 
@@ -229,7 +229,7 @@ describe('the limits', () => {
     await expectLimited(await send(idea(), { from }), 'person', 60)
     // Next door, and an account signed in on the same address, still can.
     expect((await send(idea())).status).toBe(204)
-    expect((await send(idea(), { from, as: await signIn(BOCUSE) })).status).toBe(204)
+    expect((await send(idea(), { from, as: await signIn(BLANC) })).status).toBe(204)
 
     const rows = await counted()
     expect(rows.filter(row => row.ip_hash === feedbackIpHash(TEST_AUTH_SECRET, from) && row.user_id === null)).toHaveLength(5)
@@ -237,12 +237,12 @@ describe('the limits', () => {
   })
 
   test('everyone signed out sends 30 an hour together, which an account neither counts towards nor is held back by', async () => {
-    const bocuse = await signIn(BOCUSE)
+    const blanc = await signIn(BLANC)
     await sentBefore(FEEDBACK_LIMITS.signedOut - 1, 20)
-    expect((await send(idea(), { as: bocuse })).status).toBe(204)
+    expect((await send(idea(), { as: blanc })).status).toBe(204)
     expect((await send(idea())).status).toBe(204)
     await expectLimited(await send(idea()), 'signedOut', 40)
-    expect((await send(idea(), { as: bocuse })).status).toBe(204)
+    expect((await send(idea(), { as: blanc })).status).toBe(204)
   })
 
   test('sent at once, no more than the limit slip through', async () => {
