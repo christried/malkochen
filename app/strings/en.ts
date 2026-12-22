@@ -44,7 +44,7 @@ function unsentChange(kind: UnsentKindName, label: string, text?: string): strin
   }
 }
 
-const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf } = intlFor('en-GB')
+const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf, monthName, monthShort, monthLetter } = intlFor('en-GB')
 
 // A day by its name, and after the current week with its date: "Saturday",
 // "Thursday, 26 November".
@@ -897,6 +897,29 @@ export const en: Strings = {
     later: 'Later',
     pushOn: 'Notifications are on.',
     digestOn: 'The daily email is on.',
+  },
+  recap: {
+    title: 'Recap',
+    back: 'Back to the board',
+    earlier: 'Earlier year',
+    later: 'Later year',
+    cookings: (count: number) => `Cooked ${number(count)}×`,
+    dishes: (count: number) => count === 1 ? 'One dish' : `${number(count)} different dishes`,
+    added: (count: number) => `${number(count)} new on the board`,
+    byMonth: 'Month by month',
+    count: number,
+    inMonth: (month: number, count: number) => `${monthName(month)}: cooked ${number(count)}×`,
+    monthName,
+    monthShort,
+    monthLetter,
+    mostCooked: 'Cooked most often',
+    times: (count: number) => `${number(count)}×`,
+    firstCooked: 'Cooked for the first time',
+    showAll: (count: number) => `Show all ${number(count)}`,
+    showFewer: 'Show fewer',
+    cooks: 'Who cooked',
+    emptyTitle: 'The recap starts here.',
+    emptyText: 'After the first “Cooked ✓”, this page shows what was cooked on this board.',
   },
   reminder: {
     title: 'Not cooked in a while',

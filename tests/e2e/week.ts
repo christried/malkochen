@@ -82,3 +82,21 @@ export async function seedCookingDaysAgo(boardId: string, title: string, daysAgo
     await client.end()
   }
 }
+
+// Cookings of the Dish at these moments (ISO times), recorded by the user with
+// that email, or by nobody, put straight into the test database.
+export async function seedCookingsAt(boardId: string, title: string, moments: string[], recordedBy: string | null = null) {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
+  await client.connect()
+  try {
+    await client.query(
+      `insert into cooking (dish_id, cooked_at, recorded_by)
+       select d.id, m.at::timestamptz, (select id from "user" where email = $4)
+       from dish d, unnest($3::text[]) m(at) where d.board_id = $1 and d.title = $2`,
+      [boardId, title, moments, recordedBy],
+    )
+  }
+  finally {
+    await client.end()
+  }
+}

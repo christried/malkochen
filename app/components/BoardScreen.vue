@@ -13,7 +13,7 @@ import { SETTLE_MS, TOUR_VERSION } from '~/tour/tour'
 import { duePrompt } from '~/utils/notification-prompt'
 import { createSnackbertQuestion, type SnackbertAsking } from '~/snackbert/snackbert-question'
 import type { PromptAnswer, PromptKind } from '~~/shared/event-kinds'
-import { boardPath, boardSettingsPath, dishAt, dishPath } from '~~/shared/address'
+import { boardPath, boardRecapPath, boardSettingsPath, dishAt, dishPath } from '~~/shared/address'
 import { boardLabel, dishOnBoard } from '~~/shared/board'
 import type { BoardViewChoice } from '~/composables/useBoardView'
 
@@ -614,6 +614,10 @@ const popupDue = computed(() => popupSettled.value && popupWanted.value)
 watch(popupDue, (due) => {
   if (due) visit.shown()
 })
+
+// Whether anything on the Board was ever cooked, in any Column: then the
+// Gekocht Column leads to its Recap (#490).
+const hasCookings = computed(() => board.value?.columns.some(c => c.dishes.some(d => d.cookings.length > 0)) ?? false)
 
 // The Dish Reminder (DishReminder, #490): one Dish nobody cooked in a while,
 // above the Columns. Showing, or shown in this visit, it keeps the
@@ -1289,6 +1293,19 @@ function celebrateCooking({ dish, undo, settled }: BoardResult, origin?: Point |
                 drawn
               />
             </ColumnTitle>
+            <!-- The way to the Board's Recap (#490), from what was cooked:
+                 once there is anything in it. -->
+            <NuxtLink
+              v-if="column.isGekocht && hasCookings"
+              :to="boardRecapPath(address)"
+              class="mt-2 inline-flex items-center gap-1.5 rounded-pill bg-surface px-3.5 py-2 text-label shadow-small transition-transform duration-tap ease-tap active:scale-95 focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              <AppIcon
+                name="chart"
+                :size="16"
+              />
+              {{ t.recap.title }}
+            </NuxtLink>
             <!-- Never shorter than with only the empty state in it. -->
             <div class="min-h-[var(--height-empty-column)]">
               <TransitionGroup

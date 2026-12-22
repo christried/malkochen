@@ -54,7 +54,7 @@ function unsentChange(kind: UnsentKindName, label: string, text?: string): strin
   }
 }
 
-const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf } = intlFor('de')
+const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf, monthName, monthShort, monthLetter } = intlFor('de')
 
 // A day by its name, and after the current week with its date: "Samstag",
 // "Donnerstag, 26. November".
@@ -1090,6 +1090,33 @@ export const de = {
     later: 'Später',
     pushOn: 'Benachrichtigungen sind an.',
     digestOn: 'Die tägliche E-Mail ist an.',
+  },
+  // The Recap (CONTEXT.md, #490): a year of what was cooked on a Board, and
+  // the link to it in the Gekocht Column. It tells what there was, never what
+  // there wasn't.
+  recap: {
+    title: 'Rückblick',
+    back: 'Zurück zum Board',
+    earlier: 'Früheres Jahr',
+    later: 'Späteres Jahr',
+    cookings: (count: number) => `${number(count)}× gekocht`,
+    dishes: (count: number) => count === 1 ? 'Ein Gericht' : `${number(count)} verschiedene Gerichte`,
+    added: (count: number) => `${number(count)} neu auf dem Board`,
+    byMonth: 'Monat für Monat',
+    count: number,
+    // A month's column for screen readers: "März: 3× gekocht".
+    inMonth: (month: number, count: number) => `${monthName(month)}: ${number(count)}× gekocht`,
+    monthName,
+    monthShort,
+    monthLetter,
+    mostCooked: 'Am häufigsten gekocht',
+    times: (count: number) => `${number(count)}×`,
+    firstCooked: 'Zum ersten Mal gekocht',
+    showAll: (count: number) => `Alle ${number(count)} zeigen`,
+    showFewer: 'Weniger zeigen',
+    cooks: 'Wer gekocht hat',
+    emptyTitle: 'Hier entsteht der Rückblick.',
+    emptyText: 'Nach dem ersten „Gekocht ✓“ steht hier, was es auf diesem Board gab.',
   },
   // The Dish Reminder (CONTEXT.md, #490): the Board's card with one Dish not
   // cooked in a while. It says when it was cooked last, never that anyone

@@ -299,7 +299,7 @@ test('an app address without a connection opens the app shell', async () => {
   const sw = await installed()
   sw.goOffline()
 
-  for (const path of ['/', '/b/kochclub', '/b/kochclub/linsensuppe-3f9k', '/b/9f1c/d/3b2a', '/share?url=x']) {
+  for (const path of ['/', '/b/kochclub', '/b/kochclub/linsensuppe-3f9k', '/b/kochclub/recap', '/b/9f1c/d/3b2a', '/share?url=x']) {
     expect(await text(await sw.navigate(path))).toBe(SHELL)
   }
 })

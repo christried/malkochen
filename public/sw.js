@@ -116,8 +116,8 @@ async function fallback(pathname) {
 // shows itself.
 const isPlatformError = response => response.status >= 500 && response.headers.has('x-vercel-error')
 
-// The app's own addresses, which the shell can open: the start, a Board, a
-// Dish (also by its old address), the share target. Not the Board's
+// The app's own addresses, which the shell can open: the start, a Board, its
+// Recap, a Dish (also by its old address), the share target. Not the Board's
 // settings: they need malkochen.
 function isAppPath(pathname) {
   if (pathname === '/' || pathname === '/share') return true

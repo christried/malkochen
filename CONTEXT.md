@@ -216,6 +216,10 @@ _Avoid_: Rating, like, review, score
 Everything that happened to a Dish, oldest first, at the bottom of its detail ("Verlauf"): when it was added, its Cookings, Votes and Comments; moves aren't part of it. The card turns orange when another Member added a Comment, Vote or Cooking since you last opened the Dish ("Neues im Verlauf"), apart from a New Dish's "Neu".
 _Avoid_: Cooking History, timeline, activity feed, log
 
+**Recap**:
+A year of what was cooked on a Board ("Rückblick"), for its Members: the Cookings by month, the Dishes cooked most often, those cooked for the first time, how many were added and who cooked. A Cooking counts in the year and month of its day in German time. It names only the Board's Members now, in their usual order and without numbers, so nobody who left and no Deleted Account; Archived Dishes aren't in it. It tells what there was, never what there wasn't: a year without Cookings has none.
+_Avoid_: Statistics, review, year in review, ranking
+
 **Archived Dish**:
 A Dish taken off its Board ("Archivieren"), kept in the Board's Archive ("Archiv" in Board Settings) for 30 days, during which Members can restore it and the Owner can delete it for good. After 30 days it's gone, with its images.
 _Avoid_: Deleted Dish, trash, bin

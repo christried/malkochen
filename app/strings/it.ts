@@ -47,7 +47,7 @@ function unsentChange(kind: UnsentKindName, label: string, text?: string): strin
   }
 }
 
-const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf } = intlFor('it-IT')
+const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf, monthName, monthShort, monthLetter } = intlFor('it-IT')
 
 // A day by its name, and after the current week with its date: "sabato",
 // "giovedì 26 novembre".
@@ -913,6 +913,29 @@ export const it: Strings = {
     later: 'Più tardi',
     pushOn: 'Le notifiche sono attive.',
     digestOn: 'L’email giornaliera è attiva.',
+  },
+  recap: {
+    title: 'Riepilogo',
+    back: 'Torna alla bacheca',
+    earlier: 'Anno precedente',
+    later: 'Anno successivo',
+    cookings: (count: number) => `Cucinato ${number(count)}×`,
+    dishes: (count: number) => count === 1 ? 'Un piatto' : `${number(count)} piatti diversi`,
+    added: (count: number) => `${number(count)} ${count === 1 ? 'nuovo' : 'nuovi'} sulla bacheca`,
+    byMonth: 'Mese per mese',
+    count: number,
+    inMonth: (month: number, count: number) => `${monthName(month)}: cucinato ${number(count)}×`,
+    monthName,
+    monthShort,
+    monthLetter,
+    mostCooked: 'I più cucinati',
+    times: (count: number) => `${number(count)}×`,
+    firstCooked: 'Cucinati per la prima volta',
+    showAll: (count: number) => `Mostra tutti e ${number(count)}`,
+    showFewer: 'Mostra meno',
+    cooks: 'Chi ha cucinato',
+    emptyTitle: 'Il riepilogo inizia qui.',
+    emptyText: 'Dopo il primo «Cucinato ✓» qui si vede cosa si è cucinato su questa bacheca.',
   },
   reminder: {
     title: 'Non cucinato da un po’',

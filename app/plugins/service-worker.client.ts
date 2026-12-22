@@ -11,8 +11,8 @@
 // tests only if the page asks (window.e2eSeedOffline): the development server
 // has hundreds of files, which would slow every test.
 
-// The start, the share target, a Board, a Dish.
-const SHELL_PATHS = ['/', '/share', '/b/kept', '/b/kept/dish']
+// The start, the share target, a Board, its Recap, a Dish.
+const SHELL_PATHS = ['/', '/share', '/b/kept', '/b/kept/recap', '/b/kept/dish']
 
 export default defineNuxtPlugin(() => {
   if (!('serviceWorker' in navigator)) return
