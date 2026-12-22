@@ -2,40 +2,48 @@
 // app shell, #461) or shows the Offline page. Once the page has loaded, so it
 // never competes with the first render.
 //
-// The worker keeps the app's built files as they are fetched. A first visit
-// loaded them before the worker took control, and a page not opened yet has
-// its files not loaded: so once it is in control, this fetches what the page
-// loaded again, through the worker, and loads the files of the pages the shell
-// opens (the start, a Board, a Dish, the share target). The first, in the
-// browser tests, only if the page asks (window.e2eSeedOffline): the
-// development server has hundreds of files, which would slow every test.
+// The worker keeps the app's built files as they are fetched, and the app shell
+// once it has all of those that open it. A first visit loaded its files before
+// the worker took control, and a page not opened yet has its files not loaded:
+// so once the worker is in control, this loads the files of the pages the shell
+// opens and tells the worker everything the page has loaded; the worker
+// fetches what it doesn't have yet (keepShell in public/sw.js). In the browser
+// tests only if the page asks (window.e2eSeedOffline): the development server
+// has hundreds of files, which would slow every test.
+
+// The start, the share target, a Board, a Dish.
+const SHELL_PATHS = ['/', '/share', '/b/kept', '/b/kept/dish']
+
 export default defineNuxtPlugin(() => {
   if (!('serviceWorker' in navigator)) return
-  const e2e = useRuntimeConfig().public.e2e
+  const { app: { buildId }, public: { e2e } } = useRuntimeConfig()
+  // What the browser remembers the page loaded, below. Its usual 250 can all
+  // be the images of a full Board.
+  performance.setResourceTimingBufferSize(2000)
+
   async function keepForOffline() {
-    await navigator.serviceWorker.ready
-    if (!navigator.serviceWorker.controller) {
-      await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+    const worker = navigator.serviceWorker.controller
+    if (!worker || !navigator.onLine) return
+    for (const path of SHELL_PATHS) await preloadRouteComponents(path)
+    if (e2e && !(window as { e2eSeedOffline?: boolean }).e2eSeedOffline) return
+    const files = new Set<string>()
+    const stylesheets = new Set<string>()
+    for (const { name, initiatorType } of performance.getEntriesByType('resource') as PerformanceResourceTiming[]) {
+      if (!/\/(?:_nuxt|_fonts)\//.test(name) || name.includes('/_nuxt/builds/latest.json')) continue
+      if (initiatorType === 'link' && /\.css(?:\?|$)/.test(name)) stylesheets.add(name)
+      else files.add(name)
     }
-    if (!navigator.onLine) return
-    if (!e2e || (window as { e2eSeedOffline?: boolean }).e2eSeedOffline) {
-      // Not the stylesheets: the worker keeps those as the page's <link>s ask
-      // for them (a script fetching one would be kept as a script).
-      const loaded = (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
-        .filter(entry => entry.initiatorType !== 'link' && entry.initiatorType !== 'css')
-        .map(entry => entry.name)
-        .filter(name => /\/(?:_nuxt|_fonts)\//.test(name))
-      await Promise.allSettled(loaded.map(name => fetch(name)))
-    }
-    for (const path of ['/', '/share', '/b/kept', '/b/kept/dish']) await preloadRouteComponents(path).catch(() => {})
+    worker.postMessage({ type: 'keep-shell', build: buildId, files: [...files], stylesheets: [...stylesheets] })
   }
   const register = () => navigator.serviceWorker.register('/sw.js')
-    .then(() => {
-      void keepForOffline().catch(() => {})
-    })
+    .then(keepForOffline)
     .catch((error: unknown) => {
       console.warn('[service-worker] not registered:', error)
     })
+  // Again once the first worker takes control, or a new version of it, and
+  // when a connection is back that wasn't there, or broke off, the first time.
+  navigator.serviceWorker.addEventListener('controllerchange', () => void keepForOffline())
+  window.addEventListener('online', () => void keepForOffline())
   if (document.readyState === 'complete') register()
   else window.addEventListener('load', register, { once: true })
 
