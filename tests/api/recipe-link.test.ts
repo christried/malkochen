@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
-import { CAPTION_INSTRUCTIONS, PAGE_INSTRUCTIONS } from '../../server/recipe-finder/model'
-import { askedToRead, startAnthropicService, type AnthropicService } from '../support/anthropic-service'
+import { captionInstructions, pageInstructions, translationInstructions } from '../../server/recipe-finder/model'
+import { askedFor, startAnthropicService, type AnthropicService } from '../support/anthropic-service'
 import { ANTHROPIC_PORT } from '../support/anthropic-port'
 import {
   CHATTER_TIKTOK,
@@ -24,7 +24,7 @@ import {
 } from '../support/source-lookup-fixtures'
 import { postDish } from './boards'
 import { switchRecipeFinder, withoutSearchAfterAdding } from './recipe-finder-switch'
-import { signIn, type Caller } from './client'
+import { signIn, speaking, type Caller } from './client'
 import { endLimitWindows, useUpLimit } from './time-travel'
 
 // "Rezept finden" following a link (CONTEXT.md: Recipe Finder, Caption, #502):
@@ -146,7 +146,7 @@ function userMessage(n: number): string {
   return messages[0]!.content
 }
 
-test('a Caption that links to a page with recipe data gives that page\'s Recipe with the page\'s link, for every Member: one model call', async () => {
+test('a Caption that links to a page with recipe data gives that page\'s Recipe with the page\'s link, for every Member: the model names the link, and is asked to translate', async () => {
   const escoffier = await finderUser(OWNER)
   const child = await signIn(MEMBER)
   const board = await sharedBoard(escoffier, 'Rezept vom Blog', [child])
@@ -158,7 +158,7 @@ test('a Caption that links to a page with recipe data gives that page\'s Recipe 
   expect(answer.outcome).toBe('found')
   expect(answer.dish.recipe).toEqual(LASAGNE_PAGE_RECIPE)
   expect(answer.dish.recipeSearch).toBeNull()
-  expect(anthropic.requests).toHaveLength(1)
+  expect(anthropic.requests.map(askedFor)).toEqual(['caption', 'recipe'])
   for (const reader of [escoffier, child]) {
     expect(await onBoard(reader, board.id, dish)).toEqual(answer.dish)
   }
@@ -174,13 +174,53 @@ test('a linked page without recipe data has its text read by the model: two call
 
   expect(answer.dish.recipe).toEqual({ ...TOFU, link: TEXT_PAGE })
   expect(anthropic.requests).toHaveLength(2)
-  expect(askedToRead(anthropic.requests[0]!)).toBe('caption')
-  expect(anthropic.requests[0]!.body.system).toBe(CAPTION_INSTRUCTIONS)
-  expect(askedToRead(anthropic.requests[1]!)).toBe('page')
-  expect(anthropic.requests[1]!.body.system).toBe(PAGE_INSTRUCTIONS)
+  expect(askedFor(anthropic.requests[0]!)).toBe('caption')
+  expect(anthropic.requests[0]!.body.system).toBe(captionInstructions('de'))
+  expect(askedFor(anthropic.requests[1]!)).toBe('page')
+  expect(anthropic.requests[1]!.body.system).toBe(pageInstructions('de'))
   expect(anthropic.requests[1]!.body.messages).toEqual([{ role: 'user', content: `<page>\n${TEXT_PAGE_TEXT}\n</page>` }])
   // Text only: no markup, script, menu, form or comment of the page.
   expect(userMessage(1)).not.toMatch(/<(?!\/?page>)|dataLayer|tracking-id|Newsletter|Rezepte|ueber-mich|Mega lecker|Kommentar/)
+})
+
+test('the Recipe comes in the language of the Member who asked (#535): a page\'s recipe data is sent to be translated, and a Caption read, in it', async () => {
+  const escoffier = await finderUser(OWNER)
+  const english = speaking(escoffier, 'en-GB')
+  // Italian, no longer offered: the next language the browser asks for.
+  const italian = speaking(escoffier, 'it-IT,it;q=0.9,en;q=0.8,de;q=0.7')
+  const board = await sharedBoard(escoffier, 'In meiner Sprache')
+  const LASAGNE = {
+    ingredients: ['250 g red lentils', '1 can of chopped tomatoes', '12 lasagne sheets', '500 ml oat milk & 40 g flour'],
+    steps: ['Fry the onion and garlic in oil.', 'Add lentils and tomatoes, simmer for 20 min.', 'Sweat the flour in margarine, stir in the oat milk.', 'Layer everything and bake for 35 minutes at 200 °C.'],
+  }
+
+  for (const caller of [english, italian]) {
+    anthropic.forget()
+    anthropic.answer({ caption: 'empty', page: 'empty', recipe: LASAGNE })
+    const dish = await addDish(escoffier, board.id, 'Lasagne', RECIPE_BLOG_WITH_CAPTION)
+
+    expect((await found(caller, dish)).dish.recipe).toEqual({ ...LASAGNE, link: null })
+    expect(anthropic.requests).toHaveLength(1)
+    expect(anthropic.requests[0]!.body.system).toBe(translationInstructions('en'))
+    expect(userMessage(0)).toBe(`<recipe>\n${JSON.stringify(RECIPE_BLOG_RECIPE)}\n</recipe>`)
+  }
+
+  anthropic.forget()
+  anthropic.answer(TOFU)
+  const fromCaption = await addDish(escoffier, board.id, 'Suppe', RECIPE_TIKTOK)
+  await found(english, fromCaption)
+  expect(anthropic.requests.map(r => r.body.system)).toEqual([captionInstructions('en')])
+})
+
+test('a translation the model doesn\'t give leaves the page\'s Recipe as it was written', async () => {
+  const escoffier = await finderUser(OWNER)
+  const board = await sharedBoard(escoffier, 'Ohne Übersetzung')
+  for (const recipe of ['refusal', 'malformed', 500] as const) {
+    const dish = await addDish(escoffier, board.id, 'Lasagne', RECIPE_BLOG_WITH_CAPTION)
+    anthropic.answer({ caption: 'empty', page: 'empty', recipe })
+
+    expect(await found(escoffier, dish), `${recipe}`).toMatchObject({ outcome: 'found', dish: { recipe: { ...RECIPE_BLOG_RECIPE, link: null } } })
+  }
 })
 
 test('a page longer than the limit is sent cut to it: 20 000 characters', async () => {
@@ -207,15 +247,16 @@ test('a Pinterest Dish gets the Recipe of the Pin\'s destination page, with that
   const recipeData = await found(escoffier, toRecipe)
 
   expect(recipeData.dish.recipe).toEqual(LASAGNE_PAGE_RECIPE)
-  expect(anthropic.requests).toHaveLength(0)
+  expect(anthropic.requests.map(askedFor)).toEqual(['recipe'])
   expect(await onBoard(child, board.id, toRecipe)).toEqual(recipeData.dish)
 
+  anthropic.forget()
   // The Caption is read first (and names no link); the page's text then.
   anthropic.answer({ caption: 'empty', page: TOFU })
   const text = await found(escoffier, toText)
 
   expect(text.dish.recipe).toEqual({ ...TOFU, link: TEXT_PAGE })
-  expect(anthropic.requests.map(askedToRead)).toEqual(['caption', 'page'])
+  expect(anthropic.requests.map(askedFor)).toEqual(['caption', 'page'])
 })
 
 test('a Recipe from the Source\'s own page, and one from the Caption itself, keep no link', async () => {
@@ -227,9 +268,9 @@ test('a Recipe from the Source\'s own page, and one from the Caption itself, kee
   anthropic.answer({ ingredients: ['250 g rote Linsen', '1 Zwiebel'], steps: ['Alles kochen.'], link: LINKED_RECIPE_PAGE })
 
   expect((await found(escoffier, ownPage)).dish.recipe).toEqual({ ...RECIPE_BLOG_RECIPE, link: null })
-  expect(anthropic.requests).toHaveLength(0)
+  expect(anthropic.requests.map(askedFor)).toEqual(['recipe'])
   expect((await found(escoffier, caption)).dish.recipe).toEqual({ ingredients: ['250 g rote Linsen', '1 Zwiebel'], steps: ['Alles kochen.'], link: null })
-  expect(anthropic.requests).toHaveLength(1)
+  expect(anthropic.requests.map(askedFor)).toEqual(['recipe', 'caption'])
 })
 
 test('a link the model names that is not in the Caption is never fetched: the page would have given a Recipe, and the search ends as nothing found', async () => {
@@ -285,7 +326,7 @@ test('a search follows one page and asks the model twice at most: a link in the 
   const answer = await found(escoffier, dish)
 
   expect(answer).toMatchObject({ outcome: 'none', dish: { recipe: null, recipeSearch: 'none' } })
-  expect(anthropic.requests.map(askedToRead)).toEqual(['caption', 'page'])
+  expect(anthropic.requests.map(askedFor)).toEqual(['caption', 'page'])
   expect(userMessage(1)).toContain(LINKED_RECIPE_PAGE)
   expect(anthropic.requests).toHaveLength(2)
 })

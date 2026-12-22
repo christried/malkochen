@@ -1,6 +1,7 @@
+import type { OfferedLanguage } from '../../shared/language'
 import { RECIPE_LIMITS } from '../../shared/recipe'
 import type { DestinationLookup, PageLookup, RecipeLookup, SourceKind } from '../source-lookup'
-import type { RecipeReader } from './model'
+import type { RecipeReader, RecipeTranslator } from './model'
 
 // The Recipe Finder (CONTEXT.md, ADR 0013): given a Dish's Source, the
 // Recipe it carries and where it was found, or that there is none, or that
@@ -10,11 +11,13 @@ import type { RecipeReader } from './model'
 // knows nothing of Dishes, the database or who may search.
 
 // What the Recipe Finder looks at: the Source's link and kind, and the
-// Caption (CONTEXT.md) the Dish holds, if any.
+// Caption (CONTEXT.md) the Dish holds, if any; and the language the Recipe is
+// to be in, that of the Member who asked (#535).
 export interface RecipeSource {
   link: string
   kind: SourceKind
   caption: string | null
+  language: OfferedLanguage
 }
 
 // The lines of a Recipe (CONTEXT.md: Ingredient, Step), as a Dish keeps them.
@@ -54,6 +57,21 @@ function recipeOf(lines: RecipeLines): RecipeLines | null {
   return recipe.ingredients.length > 0 || recipe.steps.length > 0 ? recipe : null
 }
 
+// The amounts in lines: every number in them, in no order (a translation may
+// put "2 (400 g) cans" another way round).
+function numbersIn(lines: string[]): string {
+  return lines.map(line => (line.match(/\p{N}+/gu) ?? []).toSorted().join(' ')).join('\n')
+}
+
+// Whether `translated` can be `recipe` in another language: line for line, with
+// the same numbers in the Ingredients. Not so if the model added, joined,
+// dropped or converted something.
+function sameRecipe(recipe: RecipeLines, translated: RecipeLines): boolean {
+  return translated.ingredients.length === recipe.ingredients.length
+    && translated.steps.length === recipe.steps.length
+    && numbersIn(translated.ingredients) === numbersIn(recipe.ingredients)
+}
+
 // The link the model named in a Caption, if it is one the Caption really
 // holds: the trimmed `named` must be non-empty, at most 2048 characters and
 // occur in the Caption as written, so a link the model made up, changed or
@@ -88,6 +106,8 @@ interface RecipeFinderDependencies {
   // Reads a Caption or a page's text; null without an API key, when the Recipe
   // Finder does nothing at all.
   readRecipe: RecipeReader | null
+  // Translates a page's recipe data; null without an API key, too.
+  translateRecipe: RecipeTranslator | null
   lookupPage: PageLookup
   lookupDestination: DestinationLookup
 }
@@ -101,18 +121,40 @@ interface RecipeFinderDependencies {
 // A search follows at most one page and asks the model at most twice, by how
 // it is built: a link on the followed page, or one the model names when
 // reading it, is never followed.
+// The Recipe comes in the language of the Source given: the model reads a
+// Caption or a page's text into it, and recipe data is translated by the model
+// if it is in another one, which is the last thing a search does. If that
+// fails, or the translation isn't the same recipe (sameRecipe), the Recipe is
+// found all the same, as it was written.
 // When nothing was found, the search failed if any step failed (a page
 // couldn't be read, or the model didn't answer): another try may find
 // something. Else there is none.
-export function createRecipeFinder({ lookupRecipe, readRecipe, lookupPage, lookupDestination }: RecipeFinderDependencies): RecipeFinder {
+export function createRecipeFinder({ lookupRecipe, readRecipe, translateRecipe, lookupPage, lookupDestination }: RecipeFinderDependencies): RecipeFinder {
+  // Recipe data in `language`: its lines held to the limits, translated where
+  // they are in another one; null when nothing is left of them.
+  async function dataIn(language: OfferedLanguage, data: RecipeLines): Promise<RecipeLines | null> {
+    const recipe = recipeOf(data)
+    if (!recipe || !translateRecipe) return recipe
+    try {
+      const answer = await translateRecipe(recipe, language)
+      if (answer.outcome !== 'translated') return recipe
+      const translated = heldToLimits(answer)
+      return sameRecipe(recipe, translated) ? translated : recipe
+    }
+    catch {
+      return recipe
+    }
+  }
+
   return async (source) => {
+    const { language } = source
     let failed = false
 
     try {
       const looked = await lookupRecipe(source.link)
       if (looked.outcome === 'unreadable') failed = true
       if (looked.outcome === 'found') {
-        const recipe = recipeOf(looked.recipe)
+        const recipe = await dataIn(language, looked.recipe)
         if (recipe) return { outcome: 'found', recipe, link: null }
       }
     }
@@ -125,7 +167,7 @@ export function createRecipeFinder({ lookupRecipe, readRecipe, lookupPage, looku
     const caption = source.caption?.trim()
     if (caption && readRecipe) {
       try {
-        const read = await readRecipe({ from: 'caption', text: caption })
+        const read = await readRecipe({ from: 'caption', text: caption, language })
         if (read.outcome === 'failed') failed = true
         else {
           const recipe = recipeOf(read)
@@ -156,11 +198,11 @@ export function createRecipeFinder({ lookupRecipe, readRecipe, lookupPage, looku
         const page = await lookupPage(follow)
         if (page.outcome === 'unreadable') failed = true
         if (page.outcome === 'recipe') {
-          const recipe = recipeOf(page.recipe)
+          const recipe = await dataIn(language, page.recipe)
           if (recipe) return { outcome: 'found', recipe, link: page.link }
         }
         if (page.outcome === 'text' && page.text !== '' && readRecipe) {
-          const read = await readRecipe({ from: 'page', text: page.text })
+          const read = await readRecipe({ from: 'page', text: page.text, language })
           if (read.outcome === 'failed') failed = true
           else {
             const recipe = recipeOf(read)

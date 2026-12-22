@@ -1,36 +1,42 @@
 import { describe, expect, test } from 'vitest'
 import { createRecipeFinder, heldToLimits, linkInCaption } from '../../server/recipe-finder'
-import type { ReadResult, RecipeReader } from '../../server/recipe-finder/model'
+import type { ReadResult, RecipeReader, RecipeTranslator, TranslateResult } from '../../server/recipe-finder/model'
 import type { DestinationLookup, DestinationLookupResult, PageLookup, PageLookupResult, RecipeLookup, RecipeLookupResult } from '../../server/source-lookup'
 
-// The Recipe Finder (CONTEXT.md, #500, #501, #502), given fakes of its four
-// dependencies (the recipe lookup of the Source's page, the reader of Captions
-// and pages, the lookups of a followed page and of a Pin's destination): what
+// The Recipe Finder (CONTEXT.md, #500, #501, #502, #535), given fakes of its
+// five dependencies (the recipe lookup of the Source's page, the reader of
+// Captions and pages, the translator of recipe data, the lookups of a followed page and of a Pin's destination): what
 // it answers for each way its steps can end, in which order they are taken,
 // that the model is only asked when the page had no recipe data, that what it
 // found is held to a Recipe's limits, and that a search follows at most one
-// page and asks the model at most twice.
+// page and asks the model at most twice, and that the Recipe comes in the
+// language asked for.
 
-const SOURCE = { link: 'https://kochblog.example/linsensuppe', kind: 'blog', caption: null } as const
+const SOURCE = { link: 'https://kochblog.example/linsensuppe', kind: 'blog', caption: null, language: 'de' } as const
 const CAPTION = 'Linsensuppe: 250 g Linsen, 1 Zwiebel. Alles kochen.'
 const WITH_CAPTION = { ...SOURCE, caption: CAPTION }
 const READ: ReadResult = { outcome: 'read', ingredients: ['250 g Linsen', '1 Zwiebel'], steps: ['Alles kochen.'], link: null }
 
-type Reading = ReadResult | ((text: { from: 'caption' | 'page', text: string }) => Promise<ReadResult>)
+type Asked = Parameters<RecipeReader>[0]
+type Reading = ReadResult | ((text: Asked) => Promise<ReadResult>)
+type Translating = TranslateResult | (() => Promise<TranslateResult>)
 
-// A finder with fakes for all four dependencies. Whatever is not given
+// A finder with fakes for all five dependencies. Whatever is not given
 // answers "nothing there" (the page has no recipe data, the Source has no
-// destination) and the followed page is unreadable.
+// destination), the followed page is unreadable and recipe data is in the
+// language asked for already.
 function finderWith(
   answer: RecipeLookupResult | (() => Promise<RecipeLookupResult>),
   reading: Reading | null = null,
-  { page = { outcome: 'unreadable' }, destination = { outcome: 'none' } }: {
+  { page = { outcome: 'unreadable' }, destination = { outcome: 'none' }, translation = { outcome: 'same' } }: {
     page?: PageLookupResult | (() => Promise<PageLookupResult>)
     destination?: DestinationLookupResult | (() => Promise<DestinationLookupResult>)
+    translation?: Translating | null
   } = {},
 ) {
   const asked: string[] = []
-  const read: { from: 'caption' | 'page', text: string }[] = []
+  const read: Asked[] = []
+  const translated: Parameters<RecipeTranslator>[] = []
   const followed: string[] = []
   const destinations: string[] = []
   const lookupRecipe: RecipeLookup = async (link) => {
@@ -43,6 +49,12 @@ function finderWith(
         read.push(text)
         return typeof reading === 'function' ? reading(text) : reading
       }
+  const translateRecipe: RecipeTranslator | null = translation === null
+    ? null
+    : async (recipe, language) => {
+        translated.push([recipe, language])
+        return typeof translation === 'function' ? translation() : translation
+      }
   const lookupPage: PageLookup = async (link) => {
     followed.push(link)
     return typeof page === 'function' ? page() : page
@@ -51,7 +63,7 @@ function finderWith(
     destinations.push(link)
     return typeof destination === 'function' ? destination() : destination
   }
-  return { find: createRecipeFinder({ lookupRecipe, readRecipe, lookupPage, lookupDestination }), asked, read, followed, destinations }
+  return { find: createRecipeFinder({ lookupRecipe, readRecipe, translateRecipe, lookupPage, lookupDestination }), asked, read, translated, followed, destinations }
 }
 
 describe('the recipe data of the Source\'s page', () => {
@@ -117,7 +129,7 @@ describe('the Caption, read when the page had no recipe data', () => {
     const { find, read } = finderWith({ outcome: 'none' }, READ)
 
     expect(await find(WITH_CAPTION)).toEqual({ outcome: 'found', recipe: { ingredients: ['250 g Linsen', '1 Zwiebel'], steps: ['Alles kochen.'] }, link: null })
-    expect(read).toEqual([{ from: 'caption', text: CAPTION }])
+    expect(read).toEqual([{ from: 'caption', text: CAPTION, language: 'de' }])
   })
 
   test('the model is not asked when the page had recipe data', async () => {
@@ -205,7 +217,7 @@ describe('the Caption, read when the page had no recipe data', () => {
 const BLOG = 'https://tofu-blog.example/knuspriger-tofu'
 const CAPTION_WITH_LINK = 'Knuspriger Ofentofu! Das ganze Rezept findest du hier: tofu-blog.example/knuspriger-tofu #tofu'
 const POINTS_TO_BLOG: ReadResult = { outcome: 'read', ingredients: [], steps: [], link: 'tofu-blog.example/knuspriger-tofu' }
-const PIN_SOURCE = { link: 'https://www.pinterest.com/pin/85779567902561995/', kind: 'pinterest-pin', caption: null } as const
+const PIN_SOURCE = { link: 'https://www.pinterest.com/pin/85779567902561995/', kind: 'pinterest-pin', caption: null, language: 'de' } as const
 const PAGE_RECIPE: PageLookupResult = { outcome: 'recipe', link: BLOG, recipe: { ingredients: ['400 g Tofu'], steps: ['Backen.'] } }
 const PAGE_TEXT: PageLookupResult = { outcome: 'text', link: BLOG, text: 'Knuspriger Ofentofu\n\n400 g Tofu\n\nBacken.' }
 const TOFU: ReadResult = { outcome: 'read', ingredients: ['400 g Tofu'], steps: ['Backen.'], link: null }
@@ -236,7 +248,7 @@ describe('the link the model named in the Caption', () => {
 
     expect(await find(FROM_CAPTION)).toEqual(FOUND_AT_BLOG)
     expect(followed).toEqual([BLOG])
-    expect(read).toEqual([{ from: 'caption', text: CAPTION_WITH_LINK }, { from: 'page', text: 'Knuspriger Ofentofu\n\n400 g Tofu\n\nBacken.' }])
+    expect(read).toEqual([{ from: 'caption', text: CAPTION_WITH_LINK, language: 'de' }, { from: 'page', text: 'Knuspriger Ofentofu\n\n400 g Tofu\n\nBacken.', language: 'de' }])
   })
 
   test('a Recipe in the Caption ends the search: the link the model named with it is not followed, and the Recipe keeps none', async () => {
@@ -274,7 +286,7 @@ describe('the link the model named in the Caption', () => {
   test('the Source\'s own link is not followed', async () => {
     const { find, followed } = finderWith({ outcome: 'none' }, POINTS_TO_BLOG, { page: PAGE_RECIPE })
 
-    expect(await find({ link: 'https://tofu-blog.example/knuspriger-tofu', kind: 'blog', caption: CAPTION_WITH_LINK })).toEqual({ outcome: 'none' })
+    expect(await find({ link: 'https://tofu-blog.example/knuspriger-tofu', kind: 'blog', caption: CAPTION_WITH_LINK, language: 'de' })).toEqual({ outcome: 'none' })
     expect(followed).toEqual([])
   })
 
@@ -454,7 +466,81 @@ describe('what following a page ends in', () => {
   })
 })
 
+// #535: the Recipe comes in the language of the Member who asked.
+describe('the language of the Recipe', () => {
+  const PANCAKES = { ingredients: ['2 cups flour', '1 pinch of salt'], steps: ['Mix.', 'Fry until golden.'] }
+  const PFANNKUCHEN = { ingredients: ['2 cups Mehl', '1 pinch Salz'], steps: ['Verrühren.', 'Goldbraun braten.'] }
+  const IN_GERMAN: TranslateResult = { outcome: 'translated', ...PFANNKUCHEN }
+
+  test('recipe data in another language is translated, with no other question to the model', async () => {
+    const { find, translated, read } = finderWith({ outcome: 'found', recipe: PANCAKES }, READ, { translation: IN_GERMAN })
+
+    expect(await find(WITH_CAPTION)).toEqual({ outcome: 'found', recipe: PFANNKUCHEN, link: null })
+    expect(translated).toEqual([[PANCAKES, 'de']])
+    expect(read).toEqual([])
+  })
+
+  test('recipe data in the language already is kept word for word', async () => {
+    const { find, translated } = finderWith({ outcome: 'found', recipe: PANCAKES })
+
+    expect(await find({ ...SOURCE, language: 'en' })).toMatchObject({ outcome: 'found', recipe: PANCAKES })
+    expect(translated).toEqual([[PANCAKES, 'en']])
+  })
+
+  test('the recipe data of a followed page is translated too, and keeps the page\'s link', async () => {
+    const { find } = finderWith({ outcome: 'none' }, POINTS_TO_BLOG, { page: { outcome: 'recipe', link: BLOG, recipe: PANCAKES }, translation: IN_GERMAN })
+
+    expect(await find({ ...SOURCE, caption: CAPTION_WITH_LINK })).toEqual({ outcome: 'found', recipe: PFANNKUCHEN, link: BLOG })
+  })
+
+  test('the reader is told the language, for a Caption and for a page, and what it read is not translated again', async () => {
+    const { find, read, translated } = finderWith({ outcome: 'none' }, readingBy({ caption: POINTS_TO_BLOG, page: TOFU }), { page: PAGE_TEXT })
+
+    expect(await find({ ...SOURCE, caption: CAPTION_WITH_LINK, language: 'en' })).toEqual(FOUND_AT_BLOG)
+    expect(read.map(({ from, language }) => [from, language])).toEqual([['caption', 'en'], ['page', 'en']])
+    expect(translated).toEqual([])
+  })
+
+  test('a translation that failed, threw or can\'t be asked for leaves the Recipe as it was written', async () => {
+    for (const translation of [{ outcome: 'failed' } as const, () => Promise.reject(new Error('boom')), null]) {
+      expect(await finderWith({ outcome: 'found', recipe: PANCAKES }, null, { translation }).find(SOURCE)).toEqual({ outcome: 'found', recipe: PANCAKES, link: null })
+    }
+  })
+
+  test('a translation with a line more, fewer or empty, or another amount, is not taken: nothing may be added, lost or converted', async () => {
+    const wrong = [
+      { ...PFANNKUCHEN, ingredients: [...PFANNKUCHEN.ingredients, '2 Eier'] },
+      { ...PFANNKUCHEN, steps: ['Verrühren und goldbraun braten.'] },
+      { ...PFANNKUCHEN, steps: ['Verrühren.', ' '] },
+      // An amount converted.
+      { ...PFANNKUCHEN, ingredients: ['240 g Mehl', '1 pinch Salz'] },
+    ]
+    for (const lines of wrong) {
+      const { find } = finderWith({ outcome: 'found', recipe: PANCAKES }, null, { translation: { outcome: 'translated', ...lines } })
+
+      expect(await find(SOURCE)).toMatchObject({ outcome: 'found', recipe: PANCAKES })
+    }
+  })
+
+  test('the translator is given the lines within the limits, and its own are held to them', async () => {
+    const { find, translated } = finderWith({ outcome: 'found', recipe: { ingredients: ['z'.repeat(300), ' '], steps: [] } }, null, {
+      translation: { outcome: 'translated', ingredients: ['ß'.repeat(300)], steps: [] },
+    })
+
+    expect(await find(SOURCE)).toMatchObject({ outcome: 'found', recipe: { ingredients: ['ß'.repeat(200)], steps: [] } })
+    expect(translated[0]![0]).toEqual({ ingredients: ['z'.repeat(200)], steps: [] })
+  })
+})
+
 describe('the limits of a search', () => {
+  test('a followed page with recipe data costs two questions: the Caption, then the translation', async () => {
+    const { find, read, translated } = finderWith({ outcome: 'none' }, POINTS_TO_BLOG, { page: PAGE_RECIPE })
+
+    await find({ ...SOURCE, caption: CAPTION_WITH_LINK })
+
+    expect(read.length + translated.length).toBe(2)
+  })
+
   test('one page is followed and the model asked twice at most, whatever the page and the model name', async () => {
     const further = 'https://weiter.example/noch-ein-rezept'
     const text: PageLookupResult = { outcome: 'text', link: BLOG, text: `Siehe auch ${further}` }

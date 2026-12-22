@@ -1,11 +1,12 @@
 import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
+import type { OfferedLanguage } from '../../shared/language'
 import type { RecipeSearchAnswer } from '../../shared/recipe'
 import { db } from '../db'
 import { dish, eventLog } from '../db/schema'
 import { parseServerEnv } from '../env'
 import { createRecipeFinder, type RecipeFinderResult } from '../recipe-finder'
 import type { SourceKind } from '../source-lookup'
-import { createRecipeReader } from '../recipe-finder/model'
+import { createRecipeModel } from '../recipe-finder/model'
 import { SEARCH_LOOKS_FOR, membersDish, onMembersBoard } from './dishes'
 import { dishEvent, withEvents } from './events'
 import { requireDishPermission } from './permission-checks'
@@ -28,11 +29,13 @@ const env = parseServerEnv(process.env)
 // (`recipeFinderAvailable`): no search starts, and the server says so in what
 // it serves, so "Rezept finden" isn't offered.
 export const recipeFinderAvailable = env.ANTHROPIC_API_KEY !== ''
+const model = recipeFinderAvailable ? createRecipeModel({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined }) : null
 const findRecipe = createRecipeFinder({
   lookupRecipe,
   lookupPage,
   lookupDestination,
-  readRecipe: recipeFinderAvailable ? createRecipeReader({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined }) : null,
+  readRecipe: model?.readRecipe ?? null,
+  translateRecipe: model?.translateRecipe ?? null,
 })
 
 // How often one Dish may be searched (#529): at most twice within an hour,
@@ -109,7 +112,7 @@ function finish(dishId: string, startedAt: Date, userId: string, found: RecipeFi
 }
 
 // The user looks for the Recipe of a Dish ("Rezept finden"), also again after
-// nothing was found ("Noch mal suchen"). Refused (403) unless the Recipe
+// nothing was found ("Noch mal suchen"), and gets it in `language`, theirs. Refused (403) unless the Recipe
 // Finder is on for them and they may edit the Dish, 503 without an Anthropic
 // API key, 404 for a Dish they can't see, and 409 unless the Dish has a
 // Source, no Recipe and no search under way; 429 "Dish searched enough" once
@@ -117,7 +120,7 @@ function finish(dishId: string, startedAt: Date, userId: string, found: RecipeFi
 // they used up the day's searches. Answers how the search ended and the Dish as it is
 // then: a failed search (the page didn't answer) is an answer, and costs no
 // search of the day.
-export async function findRecipeFor(dishId: string, userId: string): Promise<RecipeSearchAnswer> {
+export async function findRecipeFor(dishId: string, userId: string, language: OfferedLanguage): Promise<RecipeSearchAnswer> {
   // Before anything is claimed, spent or fetched.
   if (!recipeFinderAvailable) throw refused(503, 'Recipe Finder is not set up')
   await requireDishPermission(dishId, userId, 'editDishes')
@@ -147,7 +150,7 @@ export async function findRecipeFor(dishId: string, userId: string): Promise<Rec
     throw error
   }
 
-  const result = await searchClaimed(dishId, startedAt, userId, { link: claimed.link, kind: claimed.kind, caption: claimed.caption })
+  const result = await searchClaimed(dishId, startedAt, userId, { link: claimed.link, kind: claimed.kind, caption: claimed.caption, language })
 
   const searched = await membersDish(dishId, userId)
   if (!searched) throw dishNotFound()
@@ -180,7 +183,7 @@ async function searchClaimed(
   dishId: string,
   startedAt: Date,
   userId: string,
-  source: { link: string, kind: SourceKind, caption: string | null },
+  source: { link: string, kind: SourceKind, caption: string | null, language: OfferedLanguage },
 ): Promise<RecipeFinderResult> {
   const caption = source.caption ?? await captionNow(dishId, source).catch(() => null)
   const result = await findRecipe({ ...source, caption }).catch((): RecipeFinderResult => ({ outcome: 'failed' }))
@@ -208,12 +211,12 @@ export async function searchOnAdding(adderId: string, source: { link: string } |
 // The search after adding, run once the add was answered: for the Dish added
 // as looking at `startedAt`, if it still is that (the Source changed
 // meanwhile, or a stale search was claimed again by "Rezept finden", and then
-// nothing is looked for).
-export async function searchAfterAdding(dishId: string, startedAt: Date, userId: string): Promise<void> {
+// nothing is looked for). The Recipe comes in `language`, the adder's.
+export async function searchAfterAdding(dishId: string, startedAt: Date, userId: string, language: OfferedLanguage): Promise<void> {
   const [claimed] = await db
     .select({ link: dish.sourceLink, kind: dish.sourceKind, caption: dish.caption })
     .from(dish)
     .where(and(eq(dish.id, dishId), eq(dish.recipeSearch, 'looking'), eq(dish.recipeSearchAt, startedAt)))
   if (!claimed?.link || !claimed.kind) return
-  await searchClaimed(dishId, startedAt, userId, { link: claimed.link, kind: claimed.kind, caption: claimed.caption })
+  await searchClaimed(dishId, startedAt, userId, { link: claimed.link, kind: claimed.kind, caption: claimed.caption, language })
 }
