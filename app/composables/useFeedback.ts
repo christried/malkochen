@@ -1,4 +1,4 @@
-import { FEEDBACK_TICKET_MIN_AGE_MS, feedbackPageOf, type FeedbackForm, type FeedbackKind, type FeedbackLimited, type FeedbackRefusal, type FeedbackTicket } from '~~/shared/feedback'
+import { FEEDBACK_TICKET_MIN_AGE_MS, feedbackBody, feedbackPageOf, type FeedbackForm, type FeedbackKind, type FeedbackLimited, type FeedbackRefusal, type FeedbackTicket } from '~~/shared/feedback'
 
 // Typed as a plain string: Nitro's route typing runs too deep here.
 const FEEDBACK: string = '/api/feedback'
@@ -52,17 +52,22 @@ export function useFeedbackSending() {
     fetching = fetchTicket()
   }
 
-  // Sends the form once; trying again is the person's to decide. A ticket is
-  // only good a few seconds after it was fetched, so a very quick sender waits
-  // for that here rather than being refused.
-  async function send(form: FeedbackForm): Promise<FeedbackResult> {
+  // Sends the form once, with the page it is sent from; trying again is the
+  // person's to decide. Checked by the server's rules first, page and all: it
+  // counts towards the size. A ticket is only good a few seconds after it was
+  // fetched, so a very quick sender waits for that here rather than being
+  // refused.
+  async function send(typed: Omit<FeedbackForm, 'page' | 'ticket'>): Promise<FeedbackResult> {
+    const form = { ...typed, page: feedbackPageOf(route) }
+    const checked = feedbackBody(form)
+    if ('refused' in checked) return checked
     await fetching
     if (!ticket || Date.now() - ticket.at > TICKET_USE_MS) await fetchTicket()
     if (!ticket) return { arrived: false }
     const wait = ticket.at + FEEDBACK_TICKET_MIN_AGE_MS - Date.now()
     if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
     try {
-      await $fetch(FEEDBACK, { method: 'POST', body: { ...form, page: feedbackPageOf(route), ticket: ticket?.value } })
+      await $fetch(FEEDBACK, { method: 'POST', body: { ...form, ticket: ticket?.value } })
       return { arrived: true }
     }
     catch (error) {

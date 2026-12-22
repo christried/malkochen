@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FEEDBACK_KINDS, feedbackBody, type FeedbackLimited, type FeedbackRefusal } from '~~/shared/feedback'
+import { FEEDBACK_KINDS, type FeedbackLimited, type FeedbackRefusal } from '~~/shared/feedback'
 
 // The Feedback form (CONTEXT.md, #547; christried/christried-feedback
 // docs/integrating.md), for everyone, signed in or not: the kind, the text
@@ -7,7 +7,8 @@ import { FEEDBACK_KINDS, feedbackBody, type FeedbackLimited, type FeedbackRefusa
 // in for the person. A refusal shows at its field, with the caret there. Sent,
 // Topfbert says thank you; not arrived, everything typed stays to try again.
 // Without a key (locally, say) it all shows, with "Abschicken" off and why.
-// The rules are shared/feedback.ts's, sending is useFeedbackSending's.
+// The rules are shared/feedback.ts's; checking by them and sending is
+// useFeedbackSending's.
 const t = useStrings()
 const { open, draft, forget } = useFeedback()
 const { canSend, prepare, send } = useFeedbackSending()
@@ -73,12 +74,8 @@ async function submit() {
   if (sending.value || canSend.value === false || !answering.value) return
   limited.value = null
   failed.value = false
-  const form = { ...draft.value, website: website.value || undefined }
-  const checked = feedbackBody(form)
-  if ('refused' in checked) return refuse(checked.refused)
-
   sending.value = true
-  const result = await send(form)
+  const result = await send({ ...draft.value, website: website.value || undefined })
   sending.value = false
   if ('refused' in result) return refuse(result.refused)
   if ('limited' in result) {

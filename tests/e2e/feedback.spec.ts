@@ -81,6 +81,28 @@ test('an Idea that doesn’t arrive stays in the form, also closed and opened ag
   await expect(sheet.getByText('Danke dir! Ist angekommen.')).toBeVisible()
 })
 
+test('a text too long only together with the page it is sent from is refused in the form, before anything is sent', async ({ page }) => {
+  const posts: string[] = []
+  page.on('request', request => request.method() === 'POST' && request.url().endsWith('/api/feedback') && posts.push(request.url()))
+  const sheet = await openFromLogin(page)
+  // The service takes 16384 bytes. Without its page this body has exactly
+  // that many, the Version counted at its longest; an emoji is 4 bytes.
+  const room = 16384 - JSON.stringify({ kind: 'message', text: '', appVersion: 'x'.repeat(50) }).length
+  const text = '🍕'.repeat(Math.floor(room / 4)) + 'a'.repeat(room % 4)
+  await sheet.getByLabel('Deine Nachricht').fill(text)
+  await sheet.getByRole('button', { name: 'Abschicken' }).click()
+
+  await expect(sheet.getByText('Das ist zu lang. Höchstens 5.000 Zeichen, mit vielen Emojis weniger.')).toBeVisible()
+  await expect(sheet.getByLabel('Deine Nachricht')).toBeFocused()
+  expect(posts).toEqual([])
+
+  // Shorter by the page, it goes through.
+  await sheet.getByLabel('Deine Nachricht').fill([...text].slice(0, -8).join(''))
+  await sheet.getByRole('button', { name: 'Abschicken' }).click()
+  await expect(sheet.getByText('Danke dir! Ist angekommen.')).toBeVisible()
+  expect(service.requests.map(r => r.body)).toMatchObject([{ page: '/login' }])
+})
+
 test('over the limit, it says when the next one goes through', async ({ page }) => {
   await page.route('**/api/feedback', route => route.request().method() === 'POST'
     ? route.fulfill({ status: 429, json: { data: { limit: 'person', retryAfter: 1261 } } })
