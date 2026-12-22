@@ -119,17 +119,15 @@ function onHeadingClick(event: MouseEvent) {
         v-if="group.dishId !== null"
         :to="group.dish ? dishPath(address, group.dish) : undefined"
         :aria-label="group.dish ? t.shopping.openDish(group.dish.title) : undefined"
-        class="flex min-h-14 min-w-0 items-center gap-3 py-1.5 pr-2.5 pl-1.5"
-        :class="group.dish && 'group/heading rounded-[14px] transition-transform duration-tap ease-tap active:scale-[.98] motion-reduce:active:scale-100 desktop:hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus'"
+        class="flex min-h-14 min-w-0 items-center gap-3 py-1.5 pr-2.5"
+        :class="group.dish ? 'group/heading pl-1.5 rounded-[14px] transition-transform duration-tap ease-tap active:scale-[.98] motion-reduce:active:scale-100 desktop:hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus' : 'pl-3'"
       >
         <span
-          :data-thumb="group.dish ? '' : undefined"
-          class="block h-11 w-11 shrink-0"
-          :class="group.dish && 'overflow-hidden rounded-[15px_13px_16px_14px] bg-surface-muted'"
-          :aria-hidden="group.dish ? undefined : 'true'"
+          v-if="group.dish"
+          data-thumb
+          class="block h-11 w-11 shrink-0 overflow-hidden rounded-[15px_13px_16px_14px] bg-surface-muted"
         >
           <DishImage
-            v-if="group.dish"
             :image-url="group.dish.imageUrl"
             :focus="group.dish.imageFocus"
             :placeholder="group.dish.placeholder"

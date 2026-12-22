@@ -213,6 +213,18 @@ Overview page: `Malkochen Shopping List.dc.html`, offline as `overviews/R15 Shop
 - Ticked lines stay until someone clears them, so the next person in the shop sees what's done.
 - Open, not designed: a Dish whose Recipe changes after it was put on. Suggestion: the list keeps the old lines (they are text as written).
 
+**As built (#536, #537, checked in #527)**
+
+Every screen and state of #527 was gone through in the running app with its sample content, at 360 and 1280px, light and dark. Where the build differs from the handoff, or settles what the brief left open:
+- An unticked pebble has a `text-muted` border on the list too, as in the IngredientPicker, not `line-strong`: at about 1.4:1 that one all but vanished on a phone in a shop, and the pebble is what says the row can be ticked. `text-muted` clears WCAG's 3:1 in both themes.
+- IngredientPicker: the sheet and popover keep the app's own head (title and ×), so the Dish's image and title are a row under it, not in one line with it. The Ingredients are plain rows without a card or separators: a card in a sheet of the same colour would add an edge and say nothing.
+- Desktop: the title, Sonstiges and "Erledigte entfernen" start and end where the Board's pill and the Week Plan do. The list is at most 1224px wide (1280 less the two gutters) and stays at the left on a wider window; the empty card is centred in the page.
+- A line keeps the room of its pencil and trash on desktop, so its text doesn't wrap anew when the pointer comes.
+- "Eintrag ändern" is 48px high inside a 56px row, so the lines below stay where they are when it opens.
+- A Dish's line that this Member has not sent yet says "Noch nicht gesendet" under its text, as on the Board. The bar at the top counts it once the device has stored it.
+- A Dish whose Recipe changed after it was put on: the list keeps the old lines, as suggested above (ADR 0015).
+- In the app's third language, Italian, every string is there, though Italian isn't offered at the moment (#535).
+
 ## 12 · Bringing Dishes back to mind (#490), as built
 No Claude Design round: designed in code from the existing kit, tokens and cast, phone 360 first, light and dark. Nothing in `tokens.json` or `assets/` changed.
 

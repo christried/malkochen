@@ -73,9 +73,13 @@ const emit = defineEmits<{ write: [] }>()
     <!-- Phone: the add bar, as the FAB opens it. Desktop: the field itself. -->
     <button
       type="button"
-      class="mt-5 flex h-11 w-full items-center justify-center rounded-pill bg-inverse px-5 text-button text-on-inverse transition-transform duration-tap ease-tap active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus desktop:hidden"
+      class="mt-5 flex h-11 items-center gap-2 rounded-pill bg-inverse px-5 text-button text-on-inverse transition-transform duration-tap ease-tap active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus desktop:hidden"
       @click="emit('write')"
     >
+      <AppIcon
+        name="pencil"
+        :size="17"
+      />
       {{ t.shopping.emptyWrite }}
     </button>
     <div class="mt-5 hidden desktop:block">

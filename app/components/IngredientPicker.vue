@@ -33,7 +33,7 @@ function confirm() {
     class="flex min-h-0 flex-col"
     data-testid="ingredient-picker"
   >
-    <p class="text-[14px] font-medium leading-snug text-text-muted">
+    <p class="mt-3 text-[14px] font-medium leading-snug text-text-muted">
       {{ t.shopping.pickText }}
     </p>
     <ul class="-mx-2 mt-3 max-h-[50dvh] overflow-y-auto">

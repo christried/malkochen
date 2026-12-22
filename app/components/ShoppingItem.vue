@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
       <div
         v-else
         key="row"
-        class="relative flex min-w-0 flex-1 items-center gap-1 overflow-hidden rounded-[14px]"
+        class="relative flex min-w-0 flex-1 items-center gap-1 overflow-hidden rounded-[14px] transition-[background-color] duration-tap ease-tap desktop:pr-2 desktop:hover:bg-surface-muted"
       >
         <div
           class="absolute inset-0 flex items-center justify-end gap-2 bg-swipe-danger pr-4 text-on-swipe-danger"
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
           role="checkbox"
           :aria-checked="entry.ticked"
           :aria-label="t.shopping.item(entry.text, groupName, entry.ticked)"
-          class="row relative flex min-h-shop-row min-w-0 flex-1 items-start gap-3 rounded-[14px] bg-surface py-4 pr-3 pl-2.5 text-left touch-pan-y select-none transition-[scale,background-color] duration-tap ease-tap [-webkit-touch-callout:none] outline-offset-[-2px] active:scale-[.98] motion-reduce:active:scale-100 desktop:min-h-shop-row-desktop desktop:px-2.5 desktop:py-3.5 desktop:hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus"
+          class="row relative flex min-h-shop-row min-w-0 flex-1 items-start gap-3 rounded-[14px] bg-surface py-4 pr-3 pl-2.5 text-left touch-pan-y select-none transition-[scale,background-color] duration-tap ease-tap [-webkit-touch-callout:none] outline-offset-[-2px] active:scale-[.98] motion-reduce:active:scale-100 desktop:min-h-shop-row-desktop desktop:px-2.5 desktop:py-3.5 desktop:group-hover:bg-transparent focus-visible:outline-2 focus-visible:outline-focus"
           :class="{ pulsing, 'row-leaving': leaving, 'row-springing': springing }"
           :style="{ transform: rowTransform }"
           data-shopping-tick
@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
         >
           <span
             class="box -mt-0.5 flex h-shop-check w-shop-check shrink-0 items-center justify-center rounded-blob border-2 desktop:-mt-[3px]"
-            :class="entry.ticked ? 'border-transparent bg-tick text-tick-ink' : 'border-line-strong'"
+            :class="entry.ticked ? 'border-transparent bg-tick text-tick-ink' : 'border-text-muted'"
             aria-hidden="true"
           >
             <svg
