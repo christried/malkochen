@@ -6,9 +6,12 @@ import pg from 'pg'
 import type { Placeholder } from '../../shared/placeholders'
 import { png } from './source-lookup-stub'
 
-// The Board the signed-in user lands on: the one used last.
+// The Board the signed-in user lands on: the one used last. Often the first
+// request since the sign-in: the server closes a connection idle for 5 seconds,
+// and one it closes just as this is sent answers ECONNRESET, so it is sent once
+// more then.
 export async function landingBoardId(page: Page): Promise<string> {
-  const { boardId } = await (await page.request.get('/api/boards/landing')).json() as { boardId: string }
+  const { boardId } = await (await page.request.get('/api/boards/landing', { maxRetries: 1 })).json() as { boardId: string }
   return boardId
 }
 
