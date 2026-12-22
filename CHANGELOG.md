@@ -2,6 +2,30 @@
 
 What changed in malkochen for the people using it, newest first. Shown in the app under "What's new" (/changelog). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the section names (Added, Changed, Removed, Fixed, Security) stay in English in every language's file: the app shows them translated. The German and Italian versions are `CHANGELOG.de.md` and `CHANGELOG.it.md`, changed in the same PR as this one.
 
+## [1.4.0] - 2026-12-22
+
+### Added
+
+- Send us feedback: a message, a bug or an idea, at the bottom of the page or in your settings, signed in or not.
+- A recap of your cooking year: every board now shows what you cooked month by month, what you made most and what was new. You’ll find it in the Cooked column.
+- The board now and then brings back a regular nobody has cooked in a while. Plan it, or close it with a tap.
+- The evening email now says what’s planned for today and tomorrow.
+
+### Changed
+
+- The Recipe Finder gives you a recipe in your language, German or English. Amounts and units stay as they were written.
+- The privacy policy now covers feedback, the recipe’s translation, and what the evening email and the reminder on the board use.
+
+### Removed
+
+- malkochen now comes in German and English. Anyone who had chosen Italian sees their browser’s language, or English.
+
+### Fixed
+
+- Boards you’ve opened on your device open without a connection. Now and then malkochen said you’re offline instead.
+- In the week plan on a phone, long titles and Cooked ✓ sit properly again, and buttons and circles on the shopping list are easier to see.
+- The number of unsent changes is right even if you close malkochen straight away.
+
 ## [1.3.1] - 2026-11-13
 
 ### Added

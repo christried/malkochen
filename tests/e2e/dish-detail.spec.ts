@@ -736,6 +736,8 @@ test('with a long Board name the chips wrap, and nothing is cut at 360px', async
   await gotoHydrated(page, '/')
   const detail = await openDetail(page, 'Reihe light 360')
 
+  await settledBox(detail)
+
   const chips = detail.locator('[data-detail-chips] > *')
   await expect(chips).toHaveCount(2)
   await expect(chips.last()).toContainText(`${name} · Ideen`)
