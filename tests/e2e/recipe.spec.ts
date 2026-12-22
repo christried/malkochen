@@ -184,6 +184,38 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   await expect(detail.locator('[data-recipe-list="ingredients"] [data-recipe-line]')).toHaveText(['Bohnen', 'Lorbeer'])
 })
 
+test('Escape right after "Weiter bearbeiten" asks again, before the browser has said the first question closed', async ({ page, browser }) => {
+  test.slow()
+  await page.setViewportSize({ width: 1024, height: 900 })
+  const { boardId, dishes } = await sharedBoard(page, browser, 'Rezeptfrage', ['Bohnentopf'])
+  expect((await page.request.patch(`/api/dishes/${dishes['Bohnentopf']}`, { data: { recipe: { ingredients: ['Bohnen'], steps: [] } } })).status()).toBe(200)
+  const detail = await openDish(page, boardId, 'Bohnentopf')
+  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  const editor = detail.locator('[data-recipe-editor]')
+  await editor.getByRole('textbox', { name: 'Zutat 1' }).fill('Kidneybohnen')
+  await editor.getByRole('button', { name: 'Abbrechen' }).click()
+  const question = page.getByRole('dialog', { name: 'Änderungen verwerfen?' })
+  await expect(question).toBeVisible()
+
+  // A dialog's `close` event comes with the next frame. Both presses within
+  // one frame, as on a busy phone; then the frames in which it comes.
+  await page.evaluate(async () => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+    const button = document.querySelector<HTMLElement>('[data-recipe-keep-editing]')!
+    const dialog = button.closest('dialog')!
+    await frame()
+    button.click()
+    while (dialog.open) await Promise.resolve()
+    document.querySelector('[data-recipe-editor]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await frame()
+    await frame()
+    await frame()
+  })
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Verwerfen' }).click()
+  await expect(editor).toBeHidden()
+})
+
 test('a line is dragged by its grip with the mouse, and moved with Alt+↑/↓ from its field', async ({ page, browser }) => {
   test.slow()
   await page.setViewportSize({ width: 1100, height: 900 })
