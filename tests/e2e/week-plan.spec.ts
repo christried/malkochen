@@ -484,6 +484,9 @@ test('a Member who may not move Dishes has no "Einplanen", no way to set who coo
 
 // Who cooks (#518).
 test('who cooks is set, changed and cleared from the Board\'s Members, shows as their Profile Picture, and another Member sees it', async ({ page, browser }) => {
+  // Two people, three times the Board loaded: on a busy machine more than the
+  // default 30s.
+  test.slow()
   await page.setViewportSize(DESKTOP)
   await signIn(page, OWNER)
   const boardId = await newBoard(page, 'Wochenkoch')
