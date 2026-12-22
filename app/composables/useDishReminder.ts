@@ -12,8 +12,8 @@ import { SETTLE_MS, TOUR_VERSION } from '~/tour/tour'
 // useVisit). It is there as the Board opens, so nothing moves under a finger.
 //
 // `inView`: the Columns are what the user sees. `ready`: nothing lies over
-// them. Once both held for a moment, the server is told it was shown, which
-// starts the week without another.
+// them. Once both held for a moment in a visit, it has that visit, and the
+// server is told it was shown, which starts the week without another.
 export function useDishReminder(board: Ref<BoardView | undefined>, me: Ref<Me | null | undefined>, { inView, ready }: { inView: () => boolean, ready: () => boolean }) {
   const visit = useVisit()
   const closed = ref<string | null>(null)
@@ -34,12 +34,15 @@ export function useDishReminder(board: Ref<BoardView | undefined>, me: Ref<Me | 
     void $fetch(path, { method: 'PUT', body }).catch(() => {})
   }
   let told: string | null = null
-  // Shown, or acted on before it had been for long enough to tell.
+  // Shown, or acted on before it had been for long enough to tell. The server
+  // is told once; the card may be there in the next visit too, and has that
+  // one as well.
   function shown() {
     const dishId = dish.value?.id
-    if (!dishId || told === dishId) return
-    told = dishId
+    if (!dishId) return
     visit.reminded()
+    if (told === dishId) return
+    told = dishId
     tell(dishId, {})
   }
   function close() {
@@ -52,7 +55,7 @@ export function useDishReminder(board: Ref<BoardView | undefined>, me: Ref<Me | 
 
   let timer: ReturnType<typeof setTimeout> | undefined
   onMounted(() => {
-    watch(() => showing.value && ready() && dish.value?.id, (dishId) => {
+    watch([() => showing.value && ready() && dish.value?.id, visit.visit], ([dishId]) => {
       clearTimeout(timer)
       if (dishId) timer = setTimeout(shown, SETTLE_MS)
     }, { immediate: true })

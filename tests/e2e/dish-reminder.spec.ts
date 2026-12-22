@@ -4,8 +4,9 @@ import { TOUR_VERSION } from '../../app/tour/tour'
 import { signIn } from './auth'
 import { expect, newTab, test } from './fixtures'
 import { gotoHydrated, reloadHydrated } from './hydration'
+import { fastPolls } from './polls'
 import { removeUsers, setPromptTimes, setSeen } from './seed'
-import { addDish, newBoard, seedCookingDaysAgo } from './week'
+import { addDish, newBoard, planOn, seedCookingDaysAgo, today } from './week'
 
 // The Dish Reminder (CONTEXT.md, #490): a calm card above the Columns with
 // one Stammgericht or Klassiker nobody cooked for 90 days. Which one and how
@@ -135,6 +136,51 @@ test('never beside a Notification Prompt: whichever showed first has the visit',
   await expect(page.getByRole('link', { name: 'Linsensuppe' })).toBeVisible()
   await expect(card(page)).toBeHidden()
 })
+
+// Away for longer than half an hour and back: the next visit, on the same page.
+async function nextVisit(page: Page) {
+  await page.evaluate(() => {
+    const turn = (state: 'visible' | 'hidden') => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    turn('hidden')
+    const now = Date.now
+    Date.now = () => now() + 31 * 60_000
+    turn('visible')
+  })
+}
+
+for (const who of ['the Member', 'someone else'] as const) {
+  test(`the card back in the next visit keeps the prompts from that one too, once ${who} plans the Dish`, async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as { e2eNotificationPrompt?: boolean }).e2eNotificationPrompt = true
+    })
+    await fastPolls(page)
+    await ready(page, ARTUSI)
+    await setPromptTimes(ARTUSI, { createdDaysAgo: 2 })
+    const boardId = await newBoard(page, 'Wiederkommen')
+    const dishId = await addDish(page, boardId, 'Linsensuppe')
+    for (let i = 0; i < 5; i++) await seedCookingDaysAgo(boardId, 'Linsensuppe', 120 + i)
+    const told = page.waitForResponse(res => res.url().endsWith('/reminder'))
+    await gotoHydrated(page, `/b/${boardId}`)
+    await told
+
+    await nextVisit(page)
+    await expect(card(page)).toBeVisible()
+    if (who === 'the Member') {
+      await card(page).getByRole('button', { name: 'Einplanen' }).click()
+      await page.getByRole('dialog', { name: 'An welchem Tag?' }).getByRole('button', { name: /Heute$/ }).click()
+    }
+    else {
+      await page.waitForTimeout(SETTLE_MS)
+      await planOn(page, boardId, dishId, today())
+    }
+    await expect(card(page)).toBeHidden({ timeout: 10_000 })
+    await page.waitForTimeout(SETTLE_MS)
+    await expect(page.getByRole('region', { name: 'Die tägliche E-Mail einschalten?' })).toBeHidden()
+  })
+}
 
 test('a Member who may not plan sees the Dish without "Einplanen"', async ({ page, browser }) => {
   await ready(page, ARTUSI)
