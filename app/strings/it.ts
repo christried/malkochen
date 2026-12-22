@@ -47,7 +47,7 @@ function unsentChange(kind: UnsentKindName, label: string, text?: string): strin
   }
 }
 
-const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange } = intlFor('it-IT')
+const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf } = intlFor('it-IT')
 
 // A day by its name, and after the current week with its date: "sabato",
 // "giovedì 26 novembre".
@@ -914,6 +914,11 @@ export const it: Strings = {
     pushOn: 'Le notifiche sono attive.',
     digestOn: 'L’email giornaliera è attiva.',
   },
+  reminder: {
+    title: 'Non cucinato da un po’',
+    lastCooked: (at: Date, now = new Date()) => `L’ultima volta: ${monthOf(at, now)}`,
+    close: 'Nascondi',
+  },
   push: {
     heading: 'Notifiche',
     toggle: 'Notifiche push',
@@ -1252,6 +1257,8 @@ export const it: Strings = {
       digest_sent: 'Email giornaliera inviata',
       prompt_shown: 'Invito mostrato',
       prompt_answered: 'Invito risposto',
+      dish_reminder_shown: '«Non cucinato da un po’» mostrato',
+      dish_reminder_closed: '«Non cucinato da un po’» chiuso',
       dish_link_opened: 'Link del piatto aperto',
     } satisfies Record<EventKind, string>,
   },

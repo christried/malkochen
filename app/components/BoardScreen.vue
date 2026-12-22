@@ -56,7 +56,8 @@ const opened = await useBoardAddress('', async (boardId) => {
       const kept = await device.openKept(boardId)
       if (!kept) throw needsConnection()
       fromDevice = true
-      return kept
+      // Whether its Dish Reminder still holds, only malkochen knows.
+      return { ...kept, reminderDishId: null }
     }
     if (boardIsGone(error)) await (await device.keptOfUser())?.remove(boardId)
     throw error
@@ -614,6 +615,24 @@ watch(popupDue, (due) => {
   if (due) visit.shown()
 })
 
+// The Dish Reminder (DishReminder, #490): one Dish nobody cooked in a while,
+// above the Columns. Showing, or shown in this visit, it keeps the
+// Notification Prompts for another.
+const reminder = useDishReminder(board, me, {
+  inView: () => inColumns.value && !searching.value,
+  ready: () => boardIdle.value && !splashUp.value,
+})
+// The card is gone with the button that was pressed: the keyboard goes on
+// from the Column below it.
+async function focusActiveColumn() {
+  await nextTick()
+  if (activeColumnId.value) document.getElementById(`column-${activeColumnId.value}`)?.focus({ preventScroll: true })
+}
+function closeReminder() {
+  reminder.close()
+  void focusActiveColumn()
+}
+
 // A Notification Prompt (NotificationPrompt, #407, decided on #392: A): the
 // rule (utils/notification-prompt.ts) says which one is due, if any. It waits
 // as the popup does (idle Board, splash gone, nothing shared to add, settled)
@@ -632,6 +651,7 @@ const promptsOn = ref(false)
 const promptDue = computed<PromptKind | null>(() => {
   const mine = me.value
   if (!promptsOn.value || !mine || mine.newVersion || openedToAdd.value || (mine.tourSeen ?? 0) < TOUR_VERSION) return null
+  if (reminder.showing.value || visit.remindedThisVisit.value) return null
   const at = (iso: string | null) => iso ? Date.parse(iso) : null
   return duePrompt({
     now: Date.now(),
@@ -1166,6 +1186,17 @@ function celebrateCooking({ dish, undo, settled }: BoardResult, origin?: Point |
       :answer="answer"
       :failed="searchFailed"
       data-testid="search-results"
+    />
+
+    <DishReminder
+      v-show="!searching && inColumns"
+      :dish="reminder.dish.value"
+      :to="reminder.dish.value ? dishPath(address, reminder.dish.value) : ''"
+      :can-plan="mayMove"
+      @act="reminder.shown"
+      @close="closeReminder"
+      @planned="focusActiveColumn"
+      @toast="showToast"
     />
 
     <!-- Phones: the active Column's name and subtitle, large. -->

@@ -44,7 +44,7 @@ function unsentChange(kind: UnsentKindName, label: string, text?: string): strin
   }
 }
 
-const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange } = intlFor('en-GB')
+const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf } = intlFor('en-GB')
 
 // A day by its name, and after the current week with its date: "Saturday",
 // "Thursday, 26 November".
@@ -898,6 +898,11 @@ export const en: Strings = {
     pushOn: 'Notifications are on.',
     digestOn: 'The daily email is on.',
   },
+  reminder: {
+    title: 'Not cooked in a while',
+    lastCooked: (at: Date, now = new Date()) => `Last cooked in ${monthOf(at, now)}`,
+    close: 'Hide',
+  },
   push: {
     heading: 'Notifications',
     toggle: 'Push notifications',
@@ -1235,6 +1240,8 @@ export const en: Strings = {
       digest_sent: 'Daily email sent',
       prompt_shown: 'Prompt shown',
       prompt_answered: 'Prompt answered',
+      dish_reminder_shown: '“Not cooked in a while” shown',
+      dish_reminder_closed: '“Not cooked in a while” closed',
       dish_link_opened: 'Dish link opened',
     } satisfies Record<EventKind, string>,
   },

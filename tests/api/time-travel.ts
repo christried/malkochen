@@ -17,6 +17,18 @@ export async function agePlanTold(email: string): Promise<void> {
   await query(`update email_digest set plan_told_on = plan_told_on - 1 where user_id = (select id from "user" where email = $1)`, [email])
 }
 
+// Gives a Dish `count` Cookings by nobody, one a day, the newest `days` ago:
+// a Cooking History that took years.
+export async function cookedLongAgo(dishId: string, count: number, days: number): Promise<void> {
+  await query(`insert into cooking (dish_id, cooked_at) select $1, now() - make_interval(days => $3 + n) from generate_series(0, $2::int - 1) n`, [dishId, count, days])
+}
+
+// Makes every Dish Reminder (#490) a user got `days` older, as if the Board
+// had shown it that long before.
+export async function ageReminders(email: string, days: number): Promise<void> {
+  await query(`update dish_reminder set shown_on = shown_on - $2::int where user_id = (select id from "user" where email = $1)`, [email, days])
+}
+
 // Makes a deleted Dish, Cooking, Comment, Board or Shopping Item `days` longer deleted, as if it had been
 // deleted that long before.
 export async function backdateDeletion(table: 'dish' | 'cooking' | 'board' | 'comment' | 'shopping_item', id: string, days: number): Promise<void> {

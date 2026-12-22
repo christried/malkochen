@@ -573,6 +573,21 @@ export const dishOpened = pgTable('dish_opened', {
 }, t => [primaryKey({ columns: [t.dishId, t.userId] })])
 
 // ---------------------------------------------------------------------------
+// The Dish Reminders (CONTEXT.md, #490) each Member got on a Board, one row
+// per Dish named to them (server/utils/dish-reminders.ts): so there is one a
+// week at most, and a Dish named or closed isn't named again for a while.
+
+export const dishReminder = pgTable('dish_reminder', {
+  boardId: uuid('board_id').notNull().references(() => board.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  dishId: uuid('dish_id').notNull().references(() => dish.id, { onDelete: 'cascade' }),
+  // The day it showed, a calendar date in Europe/Berlin as 'YYYY-MM-DD'.
+  shownOn: date('shown_on', { mode: 'string' }).notNull(),
+  // When they closed it; null if they didn't.
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+}, t => [primaryKey({ columns: [t.userId, t.boardId, t.dishId] })])
+
+// ---------------------------------------------------------------------------
 // The event log (#331): what happens on Boards, one row per event, for the
 // Operator's Admin Page to count. Written in the same transaction as the
 // change it records (server/utils/events.ts), only appended to, and kept

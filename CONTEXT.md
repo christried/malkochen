@@ -162,7 +162,11 @@ _Avoid_: Alert, reminder
 
 **Notification Prompt**:
 Topfbert asking a user, on a Board, to switch on Push Notifications (installed app only) or the Email Digest, with "Einschalten" and "Später". Each is asked at most once every 30 days, never two within 48 hours, never in the same visit as the Tour or the Changelog Popup, and not before a new user's second day.
-_Avoid_: Reminder, nag, banner
+_Avoid_: Reminder (that's a Dish Reminder), nag, banner
+
+**Dish Reminder**:
+A calm card on the Board ("Lange nicht gekocht") bringing one Dish back to mind: a Stammgericht or Klassiker nobody cooked for 90 days and nobody has planned, the one uncooked longest first. It says when the Dish was cooked last and offers "Einplanen" to a Member who may plan. Each Member gets at most one a week per Board, for the day it first shows or until they hide it, never the same Dish again within 90 days, and never in a visit with a Notification Prompt, the Tour or the Changelog Popup. No Push Notification comes of it.
+_Avoid_: Forgotten Dish, suggestion, notification
 
 **Email Digest**:
 One email in the evening ("Tägliche E-Mail") listing the Dishes, Comments and Votes others added on a user's Boards since the last one ("Im Verlauf"), and the Planned Dishes of today and tomorrow on them ("Heute und morgen geplant"), sent only to users who switched it on (off by default). Nothing new and nothing planned, no email; no news is listed twice, nor one's own, nor anything on an Archived Dish or a deleted Comment. The plan is told whoever made it, once a day, without the Dishes already cooked that day.

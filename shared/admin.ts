@@ -118,7 +118,7 @@ export const EVENT_GROUPS = {
     'default_permission_changed',
   ],
   account: ['signed_up', 'signed_in', 'username_changed', 'picture_changed', 'language_changed', 'account_deleted'],
-  notifications: ['push_switched', 'digest_switched', 'push_sent', 'digest_sent', 'prompt_shown', 'prompt_answered'],
+  notifications: ['push_switched', 'digest_switched', 'push_sent', 'digest_sent', 'prompt_shown', 'prompt_answered', 'dish_reminder_shown', 'dish_reminder_closed'],
   links: ['dish_link_opened', 'dish_copied'],
   snackbert: ['snackbert_switched', 'snackbert_report_sent'],
   recipeFinder: ['recipe_finder_asked', 'recipe_finder_switched', 'recipe_found', 'recipe_not_found', 'recipe_search_failed'],

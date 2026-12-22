@@ -54,7 +54,7 @@ function unsentChange(kind: UnsentKindName, label: string, text?: string): strin
   }
 }
 
-const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange } = intlFor('de')
+const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf } = intlFor('de')
 
 // A day by its name, and after the current week with its date: "Samstag",
 // "Donnerstag, 26. November".
@@ -1091,6 +1091,14 @@ export const de = {
     pushOn: 'Benachrichtigungen sind an.',
     digestOn: 'Die tägliche E-Mail ist an.',
   },
+  // The Dish Reminder (CONTEXT.md, #490): the Board's card with one Dish not
+  // cooked in a while. It says when it was cooked last, never that anyone
+  // should have.
+  reminder: {
+    title: 'Lange nicht gekocht',
+    lastCooked: (at: Date, now = new Date()) => `Zuletzt im ${monthOf(at, now)}`,
+    close: 'Ausblenden',
+  },
   // Push notifications (#219): turned on per device in your settings, sent
   // when someone else adds a Dish to one of your Boards.
   push: {
@@ -1467,6 +1475,8 @@ export const de = {
       digest_sent: 'Tägliche E-Mail gesendet',
       prompt_shown: 'Hinweis gezeigt',
       prompt_answered: 'Hinweis beantwortet',
+      dish_reminder_shown: '„Lange nicht gekocht“ gezeigt',
+      dish_reminder_closed: '„Lange nicht gekocht“ geschlossen',
       dish_link_opened: 'Gericht-Link geöffnet',
     } satisfies Record<EventKind, string>,
   },

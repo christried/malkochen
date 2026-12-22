@@ -72,6 +72,9 @@ export function intlFor(locale: string) {
     month: (date: Date) => month.format(date),
     // "26. Okt., 14:35": a day and its time, for a list of events.
     dateTime: (at: Date) => dateAndTime.format(at),
+    // "August", "August 2025": a month, with its year only when it isn't that
+    // of `now`.
+    monthOf: (at: Date, now: Date) => (year.format(at) === year.format(now) ? monthName : month).format(at),
     // "14:35": a time of day, such as when a limit frees up again.
     time: (at: Date) => time.format(at),
     // Whether `at` is today, in German time.
