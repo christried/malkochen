@@ -8,6 +8,7 @@ import type { AchievementLevel } from '../utils/achievement'
 import type { EventGroup, SourceColumn } from '../../shared/admin'
 import type { DishField, EventKind } from '../../shared/event-kinds'
 import type { SectionKind } from '../../shared/changelog'
+import type { FeedbackKind, FeedbackLimited } from '../../shared/feedback'
 import type { Language } from '../../shared/language'
 import type { Placeholder } from '../../shared/placeholders'
 import type { SourceBadgeKind } from '../../shared/source-badge'
@@ -122,6 +123,47 @@ export const de = {
     privacy: 'Datenschutz',
     languages: 'Sprachen',
     bindingVersion: 'Zur verbindlichen deutschen Fassung',
+  },
+  // The Feedback form (#547, FeedbackSheet): "Feedback" beside the legal links
+  // and in Your Settings (`settingsHint`) opens it. The kinds, and per kind
+  // the text field's label and an example. `off`: this malkochen has no key
+  // for the service. `limited`: over a limit, one's own or that of everyone
+  // signed out together, with the minutes until the next goes through.
+  feedback: {
+    title: 'Feedback',
+    close: 'Feedback schließen',
+    settingsHint: 'Sag uns, was dir gefällt, was nicht klappt oder was dir fehlt.',
+    intro: 'Was gefällt dir, was klappt nicht, was fehlt dir? Schreib es einfach auf.',
+    kind: 'Worum geht es?',
+    kinds: { 'message': 'Nachricht', 'bug-report': 'Fehler', 'idea': 'Idee' } satisfies Record<FeedbackKind, string>,
+    text: { 'message': 'Deine Nachricht', 'bug-report': 'Was klappt nicht?', 'idea': 'Was fehlt dir?' } satisfies Record<FeedbackKind, string>,
+    placeholder: {
+      'message': 'Zum Beispiel: Der Wochenplan rettet uns jeden Dienstag.',
+      'bug-report': 'Zum Beispiel: Ich hake Milch ab und sie steht gleich wieder da.',
+      'idea': 'Zum Beispiel: ein Platz für die Reste von gestern.',
+    } satisfies Record<FeedbackKind, string>,
+    replyAddress: 'E-Mail-Adresse, wenn du magst',
+    replyHint: 'Nur mit Adresse können wir dir antworten. Ohne bleibst du anonym.',
+    noAnswer: 'Eine Antwort gibt es nur auf eine Nachricht mit E-Mail-Adresse.',
+    anonymous: 'Dein Name und dein Konto gehen nicht mit.',
+    privacyLink: 'Mehr dazu im Datenschutz',
+    send: 'Abschicken',
+    sending: 'Wird abgeschickt',
+    retry: 'Nochmal versuchen',
+    problems: {
+      empty: 'Schreib erst etwas rein.',
+      tooLong: 'Das ist zu lang. Höchstens 5.000 Zeichen, mit vielen Emojis weniger.',
+      address: 'Das ist keine E-Mail-Adresse.',
+    },
+    notArrived: 'Das ist leider nicht angekommen. Dein Text ist noch da.',
+    limited: {
+      person: (minutes: number) => `Das war schon viel auf einmal, danke! In ${number(minutes)} ${plural(minutes, { one: 'Minute', other: 'Minuten' })} geht es weiter. Dein Text bleibt so lange hier.`,
+      signedOut: (minutes: number) => `Gerade kommt sehr viel Feedback an. In ${number(minutes)} ${plural(minutes, { one: 'Minute', other: 'Minuten' })} geht es weiter. Dein Text bleibt so lange hier.`,
+    } satisfies Record<FeedbackLimited['limit'], (minutes: number) => string>,
+    off: 'Abschicken geht hier nicht: Es fehlt der Schlüssel für den Feedback-Dienst.',
+    thanks: 'Danke dir! Ist angekommen.',
+    thanksSub: 'Topfbert hat es gleich weitergereicht.',
+    done: 'Fertig',
   },
   // The Changelog (pages/changelog.vue, #354): its title, also the link at
   // the end of Your Settings and under the sign-in screen; `current` says

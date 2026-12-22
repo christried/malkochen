@@ -248,6 +248,14 @@ _Avoid_: Dashboard, admin panel, admin console
 Everything that happens in malkochen, one event each time, on Boards and around them (sign-ups, sign-ins, settings changes, deleted accounts, notifications sent, Open Sign-up switched). Each says when, what kind and which Board, Dish and user, and is kept indefinitely. The Admin Page shows names, titles and Comments as they are now, so what's been deleted shows as deleted there.
 _Avoid_: Activity feed, audit log, Dish History
 
+**Feedback**:
+What anyone, signed in or not, sends the Operator from malkochen itself: a Message, a Bug Report ("Fehler") or an Idea ("Idee"). It says nothing about who sent it and isn't in the Event Log.
+_Avoid_: Contact form, support request, ticket, Comment (that's on a Dish)
+
+**Reply Address**:
+The email address someone may leave with a Message, and only with a Message, to get an answer. Never filled in for them, not even from their account.
+_Avoid_: Contact email, sender
+
 **Changelog**:
 The page listing what changed for users in each Version ("Was ist neu"), newest first. Only what users notice goes in.
 _Avoid_: Release notes, updates, news

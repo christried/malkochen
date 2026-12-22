@@ -31,7 +31,7 @@ export interface Profile {
 export function testAuthEnv(baseUrl: string): Record<string, string> {
   return {
     BETTER_AUTH_URL: baseUrl,
-    BETTER_AUTH_SECRET: 'test-secret-test-secret-test-secret-0123',
+    BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     GOOGLE_CLIENT_ID: 'test-google-client-id',
     GOOGLE_CLIENT_SECRET: 'test-google-client-secret',
     // Spaces around entries on purpose: the Allowlist must ignore them.
@@ -61,11 +61,23 @@ export function testAuthEnv(baseUrl: string): Record<string, string> {
     // fails.
     ANTHROPIC_API_KEY: TEST_ANTHROPIC_API_KEY,
     ANTHROPIC_BASE_URL: `http://127.0.0.1:${ANTHROPIC_PORT}`,
+    // Feedback (#547) goes to a stand-in for christried-feedback
+    // (feedback-service.ts), never to the service itself. Where none listens,
+    // as in most test files, it doesn't arrive.
+    FEEDBACK_URL: `http://127.0.0.1:${FEEDBACK_PORT}`,
+    FEEDBACK_KEY: TEST_FEEDBACK_KEY,
     // The Sources a Dish added offline is looked up with once it arrives
     // (source-lookup-fixtures.ts), never the real ones.
     SOURCE_LOOKUP_FIXTURES: JSON.stringify(LOOKUP_FIXTURES),
   }
 }
+
+export const TEST_AUTH_SECRET = 'test-secret-test-secret-test-secret-0123'
+
+export const TEST_FEEDBACK_KEY = 'test-feedback-key-test-feedback-key-0123'
+
+// Where the stand-in for christried-feedback listens.
+export const FEEDBACK_PORT = 3194
 
 export const TEST_SNACKBERT_SECRET = 'test-snackbert-secret-0123456789'
 

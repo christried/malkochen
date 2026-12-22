@@ -237,6 +237,22 @@ export const clientLimitUse = pgTable('client_limit_use', {
   calls: integer('calls').notNull().default(1),
 }, t => [primaryKey({ columns: [t.client, t.limited] })])
 
+// The Feedback sent within the last hour (FEEDBACK_LIMITS, #547), which the
+// limits count: who sent it and when, nothing of what it said. Signed in,
+// their account; signed out, a keyed hash of their IP address, never the
+// address (server/feedback/index.ts). Older rows go when the next Feedback
+// is counted, or with the daily cleanup.
+export const feedbackSend = pgTable('feedback_send', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),
+  ipHash: text('ip_hash'),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  index('feedback_send_sent_at_idx').on(t.sentAt),
+  // Exactly one of the two says who.
+  check('feedback_send_one_sender', sql`(${t.userId} is null) <> (${t.ipHash} is null)`),
+])
+
 export const membership = pgTable('membership', {
   boardId: uuid('board_id').notNull().references(() => board.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),

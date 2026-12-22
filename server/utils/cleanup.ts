@@ -4,6 +4,7 @@ import { comment, cooking, dish, user } from '../db/schema'
 import { sweepImages } from '../image-store/sweep'
 import { purgeExpiredBoards } from './archived-boards'
 import { RESTORABLE_FOR } from './dishes'
+import { purgeFeedbackSends } from './feedback'
 import { purgeDeletedShoppingItems } from './shopping-list'
 import { storage } from './image-store'
 
@@ -31,6 +32,7 @@ export async function cleanUp(): Promise<CleanupReport> {
   const purgedCookings = await db.delete(cooking).where(lt(cooking.deletedAt, deletedBefore)).returning({ id: cooking.id })
   const purgedComments = await db.delete(comment).where(lt(comment.deletedAt, deletedBefore)).returning({ id: comment.id })
   const purgedShoppingItems = await purgeDeletedShoppingItems()
+  await purgeFeedbackSends()
 
   // Read after the purge, so the purged Dishes' images go in the same sweep.
   // An Archived Dish, or a Dish on an Archived Board, keeps its image

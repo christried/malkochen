@@ -29,7 +29,7 @@ const english: LegalText = {
       heading: '3. Hosting (Vercel)',
       blocks: [
         'The application is hosted by Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA. When the application is called, Vercel processes technically necessary access data in server logs, including IP address, date and time of the request, the URL requested, the referrer, and browser and operating system information. These logs also contain technical error reports of the application, such as reports from your browser about violations of the content security policy; these include the page address called without search parameters, but no content.',
-        'The application\'s daily clean-up and sending tasks run through Vercel Cron. The legal basis is Art. 6(1)(f) GDPR (legitimate interest in secure, stable and error-free operation). Vercel is bound by a data processing agreement (Art. 28 GDPR). For transfers to the USA see section 24.',
+        'The application\'s daily clean-up and sending tasks run through Vercel Cron. The legal basis is Art. 6(1)(f) GDPR (legitimate interest in secure, stable and error-free operation). Vercel is bound by a data processing agreement (Art. 28 GDPR). For transfers to the USA see section 25.',
       ],
     },
     {
@@ -120,7 +120,7 @@ const english: LegalText = {
             'Your memberships, sessions, sign-in accounts, push subscriptions, the e-mail summary and your user data are deleted.',
             'What you contributed to other people\'s boards (dishes, cooking entries, comments, votes and entries on the week plan and the shopping list) stays for the other members, but is no longer assigned to any person and appears as "Deleted account".',
             'Pictures that only you used are removed. A confirmation goes to your e-mail address.',
-            'In the event log (section 21) the entries remain without your identifier.',
+            'In the event log (section 22) the entries remain without your identifier.',
           ],
         },
         'The legal basis is Art. 6(1)(b) GDPR (ending the user relationship).',
@@ -179,43 +179,52 @@ const english: LegalText = {
       heading: '20. Recipe Finder (Anthropic)',
       blocks: [
         'If the operator has switched the **Recipe Finder** on for you, malkochen looks for the recipe of a dish that has a source link: shortly after you add such a dish, and when you tap "Find recipe" on a dish without a recipe. The server first reads the page of the source link for recipe data (section 15). If it finds none, the description of the post and the text of a page the description points to go to **Anthropic** (Anthropic, PBC, San Francisco, USA). If it finds some, on this page or on the one the description points to, the ingredients and steps found go to Anthropic. Anthropic\'s language model Claude finds the ingredients and steps in a text and translates them into your language where they are in another one. They then stand in the dish\'s recipe and are visible to all members of the board (section 11). Apart from the language the recipe is to be in (German or English), nothing about you or your board goes with it, neither your name or e-mail address nor the name of the board, the title of the dish or the source link.',
-        'The purpose is to fill in the dish\'s recipe. The legal basis is Art. 6(1)(b) GDPR, as you trigger the search yourself. For transfers to the USA see section 24. For everyone else, nothing is sent to Anthropic.',
+        'The purpose is to fill in the dish\'s recipe. The legal basis is Art. 6(1)(b) GDPR, as you trigger the search yourself. For transfers to the USA see section 25. For everyone else, nothing is sent to Anthropic.',
       ],
     },
     {
-      heading: '21. Event log and the operator',
+      heading: '21. Feedback (Resend, GitHub)',
+      blocks: [
+        'With the **feedback form** you can send the operator a message, report a bug or suggest an idea, also without an account. Sent are the text you write, the e-mail address for a reply if you give one with a message (optional), the kind of page you opened the form on (without the board or dish it shows) and the version of malkochen. Your name, your account and your IP address do not go with it. If you give neither an e-mail address nor details about yourself in the text, the operator cannot tell who the feedback comes from. The operator also does not see in the event log that you sent something.',
+        'The feedback goes through a service the operator runs himself (feedback.christried.me, hosted by Vercel, section 3), which does not store it. It reaches the operator as an e-mail sent through **Resend** (Resend Inc., USA). Bug reports and ideas can instead be filed as an entry in a non-public work list at **GitHub** (GitHub Inc., USA, part of Microsoft). To protect against misuse, the application counts how much feedback was sent within an hour. For this it stores the time together with your account if you are signed in, otherwise with a value calculated from your IP address with a secret key (hash), not the address itself. These entries no longer count after an hour and are then deleted, at the latest with the next daily clean-up.',
+        'The purpose is to answer you and to improve malkochen. The legal basis is Art. 6(1)(f) GDPR (legitimate interest in feedback from users and in protection against misuse). For transfers to the USA see section 25.',
+      ],
+    },
+    {
+      heading: '22. Event log and the operator',
       blocks: [
         'The application keeps an **event log**: one entry per action on boards and around your account. This includes, for example, that a board was created, a dish added, moved, copied or archived, a comment written, a vote given or a dish link opened; also your sign-up and every sign-in with its method, changes of Username, profile picture and language, turning push notifications, the e-mail summary and Snackbert on and off, suggestions to turn them on that were shown and answered, every push notification sent (per device, with the delivery result) and every e-mail summary sent, and the deletion of an account. An entry contains only the time, the kind of action, identifiers (of the board, the dish, the person involved, the comment) and a few non-content details, such as the kind of source of a dish, the sign-in method, or whether a dish link was opened by someone signed in. It does not itself contain titles, comment texts, names, e-mail addresses, IP addresses or links. Entries are not deleted; we remove your identifier when you delete your account.',
         'The **operator**, who runs the application, can open every board and do everything its owner can there, without appearing as a member; what they add there shows their Username. On the administration page they see the event log with the names of the people, boards and dishes and the comment texts as they are **now**: what was deleted shows as deleted, a deleted account as "Deleted account", and earlier versions are not kept. Besides that they see counts such as sign-ups per day and sign-up method, the number of active people and of events per kind, and storage, e-mail and call volumes against the free allowances of the services. This serves to help people who ask and to detect misuse, all the more as anyone can sign up without an invitation while Open Sign-up is on (section 7). The legal basis is Art. 6(1)(f) GDPR (legitimate interest in secure operation, in helping with problems and in detecting misuse).',
       ],
     },
     {
-      heading: '22. Fonts, symbols and tracking',
+      heading: '23. Fonts, symbols and tracking',
       blocks: [
         'The fonts (Petrona, Figtree) are delivered self-hosted; **no** connection to Google Fonts is made. Symbols, illustrations and animations are built into the application and are not loaded from external services. No analytics, tracking or advertising services are used, and no profiling takes place. A cookie banner is therefore not required.',
       ],
     },
     {
-      heading: '23. Recipients',
+      heading: '24. Recipients',
       blocks: [
-        'Your data is not sold and not passed on for advertising purposes. Recipients are exclusively the service providers named in this policy to the extent described, the members of the boards you belong to (section 11), people a member sends a dish link to, to the extent of section 11, and the operator to the extent of section 21. Data is passed on to authorities only where there is a legal obligation to do so.',
+        'Your data is not sold and not passed on for advertising purposes. Recipients are exclusively the service providers named in this policy to the extent described, the members of the boards you belong to (section 11), people a member sends a dish link to, to the extent of section 11, and the operator to the extent of section 22. Data is passed on to authorities only where there is a legal obligation to do so.',
       ],
     },
     {
-      heading: '24. Transfers to third countries',
+      heading: '25. Transfers to third countries',
       blocks: [
-        'Vercel, Neon, Google, Resend, Anthropic (for the Recipe Finder) and (when push notifications are on) Mozilla or Microsoft are, or belong to, companies based in the USA. Where personal data is transferred to the USA, this rests on the EU Commission\'s adequacy decision for the EU-US Data Privacy Framework (Art. 45 GDPR), where the provider in question is certified under it, and otherwise on the EU Commission\'s standard contractual clauses (Art. 46(2)(c) GDPR). When preview pictures are loaded directly from platforms and websites (section 15) and when videos are played (section 16), their servers may also be located outside the EU.',
+        'Vercel, Neon, Google, Resend, GitHub (for feedback), Anthropic (for the Recipe Finder) and (when push notifications are on) Mozilla or Microsoft are, or belong to, companies based in the USA. Where personal data is transferred to the USA, this rests on the EU Commission\'s adequacy decision for the EU-US Data Privacy Framework (Art. 45 GDPR), where the provider in question is certified under it, and otherwise on the EU Commission\'s standard contractual clauses (Art. 46(2)(c) GDPR). When preview pictures are loaded directly from platforms and websites (section 15) and when videos are played (section 16), their servers may also be located outside the EU.',
       ],
     },
     {
-      heading: '25. Storage periods',
+      heading: '26. Storage periods',
       blocks: [
         {
           list: [
             'Account, boards and content: as long as your account exists or until you delete them; deleted dishes, cooking entries and comments 30 days beyond that (sections 12 and 13).',
-            'Event log: indefinitely, without content; without your identifier once you delete your account (section 21).',
+            'Event log: indefinitely, without content; without your identifier once you delete your account (section 22).',
             'Session data: until the session expires or you sign out.',
             'Misuse counters: only for short time windows (section 10).',
+            'Feedback: with the operator, until it has been dealt with and is no longer needed; the count of what was sent, for an hour, and until the next daily clean-up at the latest (section 21).',
             'Dish link cookie: at most one hour (section 9).',
             'Times of the suggestions to turn on: as long as your account exists (section 18).',
             'Snackbert: whether you have an account there, for a day; whether you switched Snackbert on, until you switch it off; that and when you reported, as long as the cooking history entry exists (section 19).',
@@ -226,33 +235,33 @@ const english: LegalText = {
       ],
     },
     {
-      heading: '26. Obligation to provide data and automated decisions',
+      heading: '27. Obligation to provide data and automated decisions',
       blocks: [
         'You are neither legally nor contractually obliged to provide data. Without the details needed for sign-in (sections 5 and 6), however, you cannot use the application. No automated decision-making, including profiling within the meaning of Art. 22 GDPR, takes place; the check against the access list is a pure access control.',
       ],
     },
     {
-      heading: '27. Your rights',
+      heading: '28. Your rights',
       blocks: [
         'You have the right of access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18) and data portability (Art. 20 GDPR). You can delete your account yourself in your settings (section 12). You can withdraw a consent given at any time with effect for the future (Art. 7(3) GDPR); the lawfulness of processing carried out until then remains unaffected. To exercise the other rights, a message to the address in section 1 is sufficient.',
         '**Right to object (Art. 21 GDPR):** where processing is based on Art. 6(1)(f) GDPR, you may object to it at any time on grounds relating to your particular situation. We will then no longer process the data, unless we can demonstrate compelling legitimate grounds that override your interests, rights and freedoms, or the processing serves to assert, exercise or defend legal claims.',
       ],
     },
     {
-      heading: '28. Right to lodge a complaint',
+      heading: '29. Right to lodge a complaint',
       blocks: [
         'You have the right to lodge a complaint with a data protection supervisory authority (Art. 77 GDPR), in particular in the Member State of your habitual residence, your place of work or the place of the alleged infringement. The authority responsible for the controller is:',
         'Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen\nKavalleriestraße 2–4\n40213 Düsseldorf, Germany',
       ],
     },
     {
-      heading: '29. Data security',
+      heading: '30. Data security',
       blocks: [
         'The connection to the application is encrypted throughout with TLS (HTTPS). We take appropriate technical and organisational measures to protect your data against loss, misuse and unauthorised access.',
       ],
     },
     {
-      heading: '30. Changes and status',
+      heading: '31. Changes and status',
       blocks: [
         'This privacy policy is adapted when the application or the legal situation changes; the version published here applies. Status: December 2026.',
       ],
@@ -285,7 +294,7 @@ const italian: LegalText = {
       heading: '3. Hosting (Vercel)',
       blocks: [
         'L\'applicazione è ospitata da Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA. Alla chiamata dell\'applicazione, Vercel tratta nei log del server i dati di accesso tecnicamente necessari, tra cui indirizzo IP, data e ora della richiesta, l\'URL richiesto, il referrer e le informazioni su browser e sistema operativo. In questi log finiscono anche le segnalazioni tecniche di errore dell\'applicazione, ad esempio le segnalazioni del vostro browser su violazioni della politica di sicurezza dei contenuti (Content Security Policy); esse contengono l\'indirizzo della pagina richiamata senza parametri di ricerca, ma nessun contenuto.',
-        'Le attività quotidiane di pulizia e di invio dell\'applicazione passano per Vercel Cron. La base giuridica è l\'art. 6, par. 1, lett. f) GDPR (interesse legittimo a un funzionamento sicuro, stabile e privo di errori). Con Vercel è in essere un contratto di trattamento dei dati (art. 28 GDPR). Per il trasferimento negli USA vedi la sezione 24.',
+        'Le attività quotidiane di pulizia e di invio dell\'applicazione passano per Vercel Cron. La base giuridica è l\'art. 6, par. 1, lett. f) GDPR (interesse legittimo a un funzionamento sicuro, stabile e privo di errori). Con Vercel è in essere un contratto di trattamento dei dati (art. 28 GDPR). Per il trasferimento negli USA vedi la sezione 25.',
       ],
     },
     {
@@ -376,7 +385,7 @@ const italian: LegalText = {
             'Le vostre appartenenze, sessioni, account di accesso, abbonamenti push, il riepilogo via e-mail e i vostri dati utente vengono eliminati.',
             'Ciò che avete contribuito a board di altri (piatti, voci di cottura, commenti, voti e voci del piano settimanale e della lista della spesa) resta per gli altri membri, ma non è più assegnato a nessuna persona e compare come "Account eliminato".',
             'Le immagini usate solo da voi vengono rimosse. Una conferma va al vostro indirizzo e-mail.',
-            'Nel registro degli eventi (sezione 21) le voci restano senza il vostro identificativo.',
+            'Nel registro degli eventi (sezione 22) le voci restano senza il vostro identificativo.',
           ],
         },
         'La base giuridica è l\'art. 6, par. 1, lett. b) GDPR (conclusione del rapporto d\'uso).',
@@ -435,43 +444,52 @@ const italian: LegalText = {
       heading: '20. Trova ricette (Anthropic)',
       blocks: [
         'Se il gestore ha attivato per voi il **Trova ricette**, malkochen cerca la ricetta di un piatto che ha un link di origine: poco dopo che avete aggiunto un piatto del genere, e quando toccate "Trova ricetta" su un piatto senza ricetta. Il server legge per prima la pagina del link di origine in cerca di dati di ricetta (sezione 15). Se non ne trova, la descrizione del post e il testo di una pagina a cui la descrizione rimanda vanno ad **Anthropic** (Anthropic, PBC, San Francisco, USA). Se ne trova, su questa pagina o su quella a cui la descrizione rimanda, vanno ad Anthropic gli ingredienti e i passaggi trovati. Il modello linguistico Claude di Anthropic trova in un testo gli ingredienti e i passaggi e li traduce nella vostra lingua se sono in un\'altra. Questi finiscono poi nella ricetta del piatto e sono visibili a tutti i membri della board (sezione 11). A parte la lingua in cui deve essere la ricetta (tedesco o inglese), non viene inviato nulla su di voi o sulla vostra board, né il vostro nome o indirizzo e-mail, né il nome della board, il titolo del piatto o il link di origine.',
-        'Lo scopo è compilare la ricetta del piatto. La base giuridica è l\'art. 6, par. 1, lett. b) GDPR, perché la ricerca la avviate voi stessi. Per il trasferimento negli USA vedi la sezione 24. Per tutte le altre persone non viene inviato nulla ad Anthropic.',
+        'Lo scopo è compilare la ricetta del piatto. La base giuridica è l\'art. 6, par. 1, lett. b) GDPR, perché la ricerca la avviate voi stessi. Per il trasferimento negli USA vedi la sezione 25. Per tutte le altre persone non viene inviato nulla ad Anthropic.',
       ],
     },
     {
-      heading: '21. Registro degli eventi e gestore',
+      heading: '21. Feedback (Resend, GitHub)',
+      blocks: [
+        'Con il **modulo di feedback** potete inviare al gestore un messaggio, segnalare un errore o proporre un\'idea, anche senza account. Vengono inviati il testo che scrivete, l\'indirizzo e-mail per una risposta, se lo indicate in un messaggio (facoltativo), il tipo di pagina su cui avete aperto il modulo (senza la board o il piatto che mostra) e la versione di malkochen. Il vostro nome, il vostro account e il vostro indirizzo IP non vengono inviati. Se non indicate né un indirizzo e-mail né informazioni su di voi nel testo, il gestore non può sapere da chi proviene il feedback. Anche nel registro degli eventi il gestore non vede che avete inviato qualcosa.',
+        'Il feedback passa per un servizio gestito dal gestore stesso (feedback.christried.me, ospitato da Vercel, sezione 3), che non lo memorizza. Arriva al gestore come e-mail inviata tramite **Resend** (Resend Inc., USA). Le segnalazioni di errori e le idee possono invece essere registrate come voce in un elenco di lavoro non pubblico presso **GitHub** (GitHub Inc., USA, parte di Microsoft). Per proteggersi dagli abusi, l\'applicazione conta quanti feedback sono stati inviati nell\'arco di un\'ora. Memorizza a questo scopo il momento insieme al vostro account, se avete effettuato l\'accesso, altrimenti insieme a un valore calcolato dal vostro indirizzo IP con una chiave segreta (hash), non l\'indirizzo stesso. Dopo un\'ora queste voci non contano più e vengono eliminate, al più tardi con la successiva pulizia quotidiana.',
+        'Lo scopo è rispondervi e migliorare malkochen. La base giuridica è l\'art. 6, par. 1, lett. f) GDPR (interesse legittimo al riscontro degli utenti e alla protezione dagli abusi). Per il trasferimento negli USA vedi la sezione 25.',
+      ],
+    },
+    {
+      heading: '22. Registro degli eventi e gestore',
       blocks: [
         'L\'applicazione tiene un **registro degli eventi**: una voce per ogni azione sulle board e intorno al vostro account. Ne fanno parte, ad esempio, che una board è stata creata, un piatto aggiunto, spostato, copiato o archiviato, un commento scritto, un voto espresso o un link a un piatto aperto; inoltre la vostra registrazione e ogni accesso con la sua modalità, le modifiche di nome utente, immagine del profilo e lingua, l\'attivazione e la disattivazione delle notifiche push, del riepilogo via e-mail e di Snackbert, i suggerimenti per attivarle mostrati e le risposte date, ogni notifica push inviata (per dispositivo, con l\'esito della consegna) e ogni riepilogo via e-mail inviato, e l\'eliminazione di un account. Una voce contiene solo l\'orario, il tipo di azione, gli identificativi (della board, del piatto, della persona coinvolta, del commento) e alcuni dettagli non di contenuto, come il tipo di fonte di un piatto, la modalità di accesso o se un link a un piatto è stato aperto da una persona che aveva effettuato l\'accesso. Non contiene di per sé titoli, testi di commenti, nomi, indirizzi e-mail, indirizzi IP o link. Le voci non vengono eliminate; il vostro identificativo lo rimuoviamo quando eliminate il vostro account.',
         'Il **gestore**, che amministra l\'applicazione, può aprire ogni board e fare lì tutto ciò che può fare il suo proprietario, senza comparire come membro; ciò che vi aggiunge compare con il suo nome utente. Nella pagina di amministrazione vede il registro degli eventi con i nomi delle persone, delle board e dei piatti e i testi dei commenti così come sono **ora**: ciò che è stato eliminato compare come eliminato, un account eliminato come "Account eliminato", e le versioni precedenti non vengono conservate. Vede inoltre conteggi come le registrazioni per giorno e modalità, il numero di persone attive e di eventi per tipo, e i volumi di archiviazione, e-mail e chiamate rispetto ai piani gratuiti dei servizi. Questo serve ad aiutare le persone che lo chiedono e a riconoscere gli abusi, tanto più che con la registrazione aperta attiva (sezione 7) ci si può registrare anche senza invito. La base giuridica è l\'art. 6, par. 1, lett. f) GDPR (interesse legittimo a un funzionamento sicuro, all\'aiuto in caso di problemi e al riconoscimento degli abusi).',
       ],
     },
     {
-      heading: '22. Caratteri, simboli e tracciamento',
+      heading: '23. Caratteri, simboli e tracciamento',
       blocks: [
         'I caratteri (Petrona, Figtree) vengono forniti ospitati in autonomia; **non** viene stabilita alcuna connessione a Google Fonts. Simboli, illustrazioni e animazioni sono integrati nell\'applicazione e non vengono caricati da servizi esterni. Non si utilizzano servizi di analisi, tracciamento o pubblicità, e non avviene alcuna profilazione. Un banner dei cookie non è quindi necessario.',
       ],
     },
     {
-      heading: '23. Destinatari',
+      heading: '24. Destinatari',
       blocks: [
-        'I vostri dati non vengono venduti né trasmessi a fini pubblicitari. Destinatari sono esclusivamente i fornitori di servizi indicati in questa informativa nella misura descritta, i membri delle board di cui fate parte (sezione 11), le persone a cui un membro invia un link a un piatto, nella misura della sezione 11, e il gestore nella misura della sezione 21. I dati vengono trasmessi alle autorità solo quando vi è un obbligo di legge.',
+        'I vostri dati non vengono venduti né trasmessi a fini pubblicitari. Destinatari sono esclusivamente i fornitori di servizi indicati in questa informativa nella misura descritta, i membri delle board di cui fate parte (sezione 11), le persone a cui un membro invia un link a un piatto, nella misura della sezione 11, e il gestore nella misura della sezione 22. I dati vengono trasmessi alle autorità solo quando vi è un obbligo di legge.',
       ],
     },
     {
-      heading: '24. Trasferimenti verso paesi terzi',
+      heading: '25. Trasferimenti verso paesi terzi',
       blocks: [
-        'Vercel, Neon, Google, Resend, Anthropic (per il Trova ricette) e (con le notifiche push attive) Mozilla o Microsoft sono, o appartengono a, società con sede negli USA. Ove dati personali vengano trasferiti negli USA, ciò si basa sulla decisione di adeguatezza della Commissione UE per il Data Privacy Framework UE-USA (art. 45 GDPR), se il rispettivo fornitore è certificato, e per il resto sulle clausole contrattuali tipo della Commissione UE (art. 46, par. 2, lett. c) GDPR). Quando le anteprime delle immagini vengono caricate direttamente da piattaforme e siti (sezione 15) e quando vengono riprodotti i video (sezione 16), anche i loro server possono trovarsi al di fuori dell\'UE.',
+        'Vercel, Neon, Google, Resend, GitHub (per il feedback), Anthropic (per il Trova ricette) e (con le notifiche push attive) Mozilla o Microsoft sono, o appartengono a, società con sede negli USA. Ove dati personali vengano trasferiti negli USA, ciò si basa sulla decisione di adeguatezza della Commissione UE per il Data Privacy Framework UE-USA (art. 45 GDPR), se il rispettivo fornitore è certificato, e per il resto sulle clausole contrattuali tipo della Commissione UE (art. 46, par. 2, lett. c) GDPR). Quando le anteprime delle immagini vengono caricate direttamente da piattaforme e siti (sezione 15) e quando vengono riprodotti i video (sezione 16), anche i loro server possono trovarsi al di fuori dell\'UE.',
       ],
     },
     {
-      heading: '25. Durata della conservazione',
+      heading: '26. Durata della conservazione',
       blocks: [
         {
           list: [
             'Account, board e contenuti: finché il vostro account esiste o fino alla loro eliminazione; piatti, voci di cottura e commenti eliminati per altri 30 giorni (sezioni 12 e 13).',
-            'Registro degli eventi: a tempo indeterminato, senza contenuto; senza il vostro identificativo dopo l\'eliminazione del vostro account (sezione 21).',
+            'Registro degli eventi: a tempo indeterminato, senza contenuto; senza il vostro identificativo dopo l\'eliminazione del vostro account (sezione 22).',
             'Dati di sessione: fino alla scadenza della sessione o alla disconnessione.',
             'Contatori di abuso: solo per brevi finestre temporali (sezione 10).',
+            'Feedback: presso il gestore, finché non è stato evaso e non serve più; il conteggio degli invii, per un\'ora, e al più tardi fino alla successiva pulizia quotidiana (sezione 21).',
             'Cookie del link al piatto: al massimo un\'ora (sezione 9).',
             'Momenti dei suggerimenti per attivarle: finché il vostro account esiste (sezione 18).',
             'Snackbert: se avete un account lì, per un giorno; se avete attivato Snackbert, finché non lo disattivate; il fatto e il momento di una segnalazione, finché esiste la voce della cronologia delle cotture (sezione 19).',
@@ -482,33 +500,33 @@ const italian: LegalText = {
       ],
     },
     {
-      heading: '26. Obbligo di fornire dati e decisioni automatizzate',
+      heading: '27. Obbligo di fornire dati e decisioni automatizzate',
       blocks: [
         'Non siete obbligati né per legge né per contratto a fornire dati. Senza i dati necessari per l\'accesso (sezioni 5 e 6), tuttavia, non potete usare l\'applicazione. Non avviene alcun processo decisionale automatizzato, compresa la profilazione ai sensi dell\'art. 22 GDPR; il controllo rispetto alla lista di accesso è un puro controllo degli accessi.',
       ],
     },
     {
-      heading: '27. I vostri diritti',
+      heading: '28. I vostri diritti',
       blocks: [
         'Avete il diritto di accesso (art. 15), rettifica (art. 16), cancellazione (art. 17), limitazione del trattamento (art. 18) e portabilità dei dati (art. 20 GDPR). Potete eliminare da soli il vostro account nelle impostazioni (sezione 12). Un consenso prestato può essere revocato in qualsiasi momento con effetto per il futuro (art. 7, par. 3 GDPR); la liceità del trattamento effettuato fino ad allora resta impregiudicata. Per esercitare gli altri diritti è sufficiente un messaggio all\'indirizzo indicato nella sezione 1.',
         '**Diritto di opposizione (art. 21 GDPR):** ove il trattamento si basi sull\'art. 6, par. 1, lett. f) GDPR, potete opporvi in qualsiasi momento per motivi legati alla vostra situazione particolare. Non trattiamo più i dati, salvo che possiamo dimostrare motivi legittimi cogenti che prevalgono sui vostri interessi, diritti e libertà, oppure il trattamento serva a far valere, esercitare o difendere diritti in sede giudiziaria.',
       ],
     },
     {
-      heading: '28. Diritto di reclamo',
+      heading: '29. Diritto di reclamo',
       blocks: [
         'Avete il diritto di proporre reclamo a un\'autorità di controllo per la protezione dei dati (art. 77 GDPR), in particolare nello Stato membro della vostra residenza abituale, del vostro luogo di lavoro o del luogo della presunta violazione. L\'autorità competente per il titolare è:',
         'Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen\nKavalleriestraße 2–4\n40213 Düsseldorf, Germania',
       ],
     },
     {
-      heading: '29. Sicurezza dei dati',
+      heading: '30. Sicurezza dei dati',
       blocks: [
         'La connessione all\'applicazione è cifrata per l\'intero percorso con TLS (HTTPS). Adottiamo misure tecniche e organizzative adeguate per proteggere i vostri dati da perdita, abuso e accesso non autorizzato.',
       ],
     },
     {
-      heading: '30. Modifiche e stato',
+      heading: '31. Modifiche e stato',
       blocks: [
         'La presente informativa sulla privacy viene adeguata quando cambiano l\'applicazione o la situazione giuridica; vale la versione pubblicata qui. Stato: dicembre 2026.',
       ],
@@ -541,7 +559,7 @@ export const datenschutz: LegalText[] = [
         heading: '3. Hosting (Vercel)',
         blocks: [
           'Die Anwendung wird bei der Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA, gehostet. Beim Aufruf verarbeitet Vercel technisch notwendige Zugriffsdaten in Server-Logs, darunter IP-Adresse, Datum und Uhrzeit der Anfrage, die angefragte URL, den Referrer sowie Browser- und Betriebssystem-Angaben. Ebenfalls in diesen Logs landen technische Fehlermeldungen der Anwendung, etwa Berichte Ihres Browsers über Verstöße gegen die Sicherheitsrichtlinie (Content Security Policy); diese enthalten die aufgerufene Seitenadresse ohne Suchparameter, aber keine Inhalte.',
-          'Die täglichen Aufräum- und Versandaufgaben der Anwendung laufen über Vercel Cron. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren, stabilen und fehlerfreien Betrieb). Mit Vercel besteht ein Auftragsverarbeitungsvertrag (Art. 28 DSGVO). Zur Übermittlung in die USA siehe Abschnitt 24.',
+          'Die täglichen Aufräum- und Versandaufgaben der Anwendung laufen über Vercel Cron. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren, stabilen und fehlerfreien Betrieb). Mit Vercel besteht ein Auftragsverarbeitungsvertrag (Art. 28 DSGVO). Zur Übermittlung in die USA siehe Abschnitt 25.',
         ],
       },
       {
@@ -632,7 +650,7 @@ export const datenschutz: LegalText[] = [
               'Ihre Mitgliedschaften, Sitzungen, Anmeldungen, Push-Abonnements, die E-Mail-Zusammenfassung und Ihre Benutzerdaten werden gelöscht.',
               'Was Sie zu Boards anderer beigetragen haben (Gerichte, Kochverlauf-Einträge, Kommentare, Stimmen und Einträge im Wochenplan und auf der Einkaufsliste), bleibt für die übrigen Mitglieder erhalten, ist aber keiner Person mehr zugeordnet und erscheint als „Gelöschtes Konto“.',
               'Bilder, die nur Sie verwendet haben, werden entfernt. Eine Bestätigung geht an Ihre E-Mail-Adresse.',
-              'Im Ereignisprotokoll (Abschnitt 21) bleiben die Einträge ohne Ihre Kennung.',
+              'Im Ereignisprotokoll (Abschnitt 22) bleiben die Einträge ohne Ihre Kennung.',
             ],
           },
           'Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Beendigung des Nutzungsverhältnisses).',
@@ -691,43 +709,52 @@ export const datenschutz: LegalText[] = [
         heading: '20. Rezeptfinder (Anthropic)',
         blocks: [
           'Hat der Betreiber für Sie den **Rezeptfinder** eingeschaltet, sucht malkochen zu einem Gericht mit Quell-Link das Rezept: kurz nachdem Sie ein solches Gericht hinzugefügt haben, und wenn Sie bei einem Gericht ohne Rezept auf „Rezept finden“ tippen. Dabei liest der Server zuerst die Seite des Quell-Links nach Rezeptdaten (Abschnitt 15). Findet er dort keine, gehen die Beschreibung des Beitrags und der Text einer Seite, auf die die Beschreibung verweist, an **Anthropic** (Anthropic, PBC, San Francisco, USA). Findet er welche, auf dieser Seite oder auf der, auf die die Beschreibung verweist, gehen die gefundenen Zutaten und Schritte an Anthropic. Das Sprachmodell Claude von Anthropic findet in einem Text die Zutaten und Schritte und übersetzt sie in Ihre Sprache, wenn sie in einer anderen stehen. Sie stehen dann im Rezept des Gerichts und sind für alle Mitglieder des Boards sichtbar (Abschnitt 11). Außer der Sprache, in der das Rezept stehen soll (Deutsch oder Englisch), geht dabei nichts über Sie oder Ihr Board mit, weder Ihr Name oder Ihre E-Mail-Adresse noch der Name des Boards, der Titel des Gerichts oder der Quell-Link.',
-          'Zweck ist, das Rezept des Gerichts auszufüllen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, da Sie die Suche selbst auslösen. Zur Übermittlung in die USA siehe Abschnitt 24. Für alle anderen Personen wird nichts an Anthropic gesendet.',
+          'Zweck ist, das Rezept des Gerichts auszufüllen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, da Sie die Suche selbst auslösen. Zur Übermittlung in die USA siehe Abschnitt 25. Für alle anderen Personen wird nichts an Anthropic gesendet.',
         ],
       },
       {
-        heading: '21. Ereignisprotokoll und Betreiber',
+        heading: '21. Feedback (Resend, GitHub)',
+        blocks: [
+          'Über das **Feedback-Formular** können Sie dem Betreiber eine Nachricht schicken, einen Fehler melden oder eine Idee vorschlagen, auch ohne Konto. Gesendet werden der Text, den Sie schreiben, bei einer Nachricht die E-Mail-Adresse für eine Antwort, wenn Sie eine angeben (freiwillig), die Art der Seite, auf der Sie das Formular geöffnet haben (ohne das Board oder Gericht, das sie zeigt), und die Version von malkochen. Ihr Name, Ihr Konto und Ihre IP-Adresse gehen nicht mit. Geben Sie weder eine E-Mail-Adresse noch im Text etwas zu Ihrer Person an, kann der Betreiber nicht erkennen, von wem das Feedback stammt. Auch im Ereignisprotokoll sieht er nicht, dass Sie etwas gesendet haben.',
+          'Das Feedback läuft über einen Dienst, den der Betreiber selbst betreibt (feedback.christried.me, gehostet bei Vercel, Abschnitt 3) und der es nicht speichert. Es erreicht den Betreiber als E-Mail, verschickt über **Resend** (Resend Inc., USA). Fehlermeldungen und Ideen können stattdessen als Eintrag in einer nicht öffentlichen Aufgabenliste bei **GitHub** (GitHub Inc., USA, Teil von Microsoft) abgelegt werden. Zum Schutz vor Missbrauch zählt die Anwendung, wie viel Feedback innerhalb einer Stunde gesendet wurde. Dafür speichert sie den Zeitpunkt zusammen mit Ihrem Konto, wenn Sie angemeldet sind, sonst mit einem Wert, der mit einem geheimen Schlüssel aus Ihrer IP-Adresse berechnet wird (Hash), nicht mit der Adresse selbst. Nach einer Stunde zählen diese Einträge nicht mehr und werden gelöscht, spätestens beim nächsten täglichen Aufräumen.',
+          'Zweck ist, Ihnen zu antworten und malkochen zu verbessern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an Rückmeldungen der Nutzerinnen und Nutzer und am Schutz vor Missbrauch). Zur Übermittlung in die USA siehe Abschnitt 25.',
+        ],
+      },
+      {
+        heading: '22. Ereignisprotokoll und Betreiber',
         blocks: [
           'Die Anwendung führt ein **Ereignisprotokoll**: einen Eintrag je Vorgang auf Boards und rund um Ihr Konto. Dazu gehören etwa, dass ein Board angelegt, ein Gericht hinzugefügt, verschoben, kopiert oder archiviert, ein Kommentar geschrieben, eine Stimme abgegeben oder ein Gericht-Link geöffnet wurde; außerdem Ihre Registrierung und jede Anmeldung mit dem Anmeldeweg, Änderungen von Benutzername, Profilbild und Sprache, das Ein- und Ausschalten von Push-Benachrichtigungen, E-Mail-Zusammenfassung und Snackbert, angezeigte und beantwortete Hinweise zum Einschalten, jede versandte Push-Benachrichtigung (je Gerät, mit dem Ergebnis der Zustellung) und E-Mail-Zusammenfassung sowie die Löschung eines Kontos. Ein Eintrag enthält nur Zeitpunkt, Art des Vorgangs, Kennungen (des Boards, des Gerichts, der beteiligten Person, des Kommentars) und einige nicht inhaltliche Angaben, etwa die Art der Quelle eines Gerichts, den Anmeldeweg oder ob ein Gericht-Link von einer angemeldeten Person geöffnet wurde. Er enthält selbst keine Titel, Kommentartexte, Namen, E-Mail-Adressen, IP-Adressen oder Links. Die Einträge werden nicht gelöscht; Ihre Kennung entfernen wir, wenn Sie Ihr Konto löschen.',
           'Der **Betreiber**, der die Anwendung verwaltet, kann jedes Board öffnen und dort alles tun, was dessen Besitzerin oder Besitzer kann, ohne als Mitglied aufzutreten; was er dort hinzufügt, erscheint unter seinem Benutzernamen. Auf der Verwaltungsseite sieht er das Ereignisprotokoll mit den Namen der Personen, Boards und Gerichte sowie den Kommentartexten so, wie sie **jetzt** sind: Gelöschtes erscheint als gelöscht, ein gelöschtes Konto als „Gelöschtes Konto“, frühere Fassungen werden nicht aufbewahrt. Daneben sieht er Zählwerte wie Anmeldungen je Tag und Anmeldeweg, die Zahl aktiver Personen und der Ereignisse je Art sowie Speicher-, E-Mail- und Aufrufmengen gegenüber den kostenlosen Kontingenten der Dienste. Das dient dazu, Personen auf Nachfrage zu helfen und Missbrauch zu erkennen, zumal man sich bei eingeschalteter offener Registrierung (Abschnitt 7) auch ohne Einladung registrieren kann. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am sicheren Betrieb, an Hilfe bei Problemen und an der Erkennung von Missbrauch).',
         ],
       },
       {
-        heading: '22. Schriftarten, Symbole und Tracking',
+        heading: '23. Schriftarten, Symbole und Tracking',
         blocks: [
           'Die Schriftarten (Petrona, Figtree) werden selbst gehostet ausgeliefert; es wird **keine** Verbindung zu Google Fonts hergestellt. Symbole, Illustrationen und Animationen sind fest in die Anwendung eingebunden und werden nicht von externen Diensten nachgeladen. Es kommen keine Analyse-, Tracking- oder Werbedienste zum Einsatz und es findet kein Profiling statt. Ein Cookie-Banner ist daher nicht erforderlich.',
         ],
       },
       {
-        heading: '23. Empfänger',
+        heading: '24. Empfänger',
         blocks: [
-          'Ihre Daten werden nicht verkauft und nicht zu Werbezwecken weitergegeben. Empfänger sind ausschließlich die in dieser Erklärung genannten Dienstleister im jeweils beschriebenen Umfang, die Mitglieder der Boards, denen Sie angehören (Abschnitt 11), Personen, denen ein Mitglied einen Gericht-Link schickt, im Umfang von Abschnitt 11, und der Betreiber im Umfang von Abschnitt 21. Eine Weitergabe an Behörden erfolgt nur, wenn eine gesetzliche Pflicht dazu besteht.',
+          'Ihre Daten werden nicht verkauft und nicht zu Werbezwecken weitergegeben. Empfänger sind ausschließlich die in dieser Erklärung genannten Dienstleister im jeweils beschriebenen Umfang, die Mitglieder der Boards, denen Sie angehören (Abschnitt 11), Personen, denen ein Mitglied einen Gericht-Link schickt, im Umfang von Abschnitt 11, und der Betreiber im Umfang von Abschnitt 22. Eine Weitergabe an Behörden erfolgt nur, wenn eine gesetzliche Pflicht dazu besteht.',
         ],
       },
       {
-        heading: '24. Übermittlung in Drittländer',
+        heading: '25. Übermittlung in Drittländer',
         blocks: [
-          'Vercel, Neon, Google, Resend, Anthropic (beim Rezeptfinder) sowie (bei aktivierten Push-Benachrichtigungen) Mozilla bzw. Microsoft sind bzw. gehören zu Unternehmen mit Sitz in den USA. Soweit dabei personenbezogene Daten in die USA übermittelt werden, stützt sich dies auf den Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO), soweit der jeweilige Anbieter danach zertifiziert ist, und im Übrigen auf die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Beim Laden von Vorschaubildern direkt von Plattformen und Websites (Abschnitt 15) sowie beim Abspielen von Videos (Abschnitt 16) können deren Server ebenfalls außerhalb der EU stehen.',
+          'Vercel, Neon, Google, Resend, GitHub (beim Feedback), Anthropic (beim Rezeptfinder) sowie (bei aktivierten Push-Benachrichtigungen) Mozilla bzw. Microsoft sind bzw. gehören zu Unternehmen mit Sitz in den USA. Soweit dabei personenbezogene Daten in die USA übermittelt werden, stützt sich dies auf den Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO), soweit der jeweilige Anbieter danach zertifiziert ist, und im Übrigen auf die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Beim Laden von Vorschaubildern direkt von Plattformen und Websites (Abschnitt 15) sowie beim Abspielen von Videos (Abschnitt 16) können deren Server ebenfalls außerhalb der EU stehen.',
         ],
       },
       {
-        heading: '25. Speicherdauer',
+        heading: '26. Speicherdauer',
         blocks: [
           {
             list: [
               'Konto, Boards und Inhalte: solange Ihr Konto besteht bzw. bis Sie sie löschen; gelöschte Gerichte, Kochverlauf-Einträge und Kommentare 30 Tage darüber hinaus (Abschnitte 12 und 13).',
-              'Ereignisprotokoll: dauerhaft, ohne Inhalt; ohne Ihre Kennung, wenn Sie Ihr Konto löschen (Abschnitt 21).',
+              'Ereignisprotokoll: dauerhaft, ohne Inhalt; ohne Ihre Kennung, wenn Sie Ihr Konto löschen (Abschnitt 22).',
               'Sitzungsdaten: bis zum Ablauf der Sitzung bzw. bis zum Abmelden.',
               'Missbrauchszähler: nur für kurze Zeitfenster (Abschnitt 10).',
+              'Feedback: beim Betreiber, bis es bearbeitet ist und nicht mehr gebraucht wird; die Zählung des Gesendeten eine Stunde lang, spätestens bis zum nächsten täglichen Aufräumen (Abschnitt 21).',
               'Gericht-Link-Cookie: höchstens eine Stunde (Abschnitt 9).',
               'Zeitpunkte der Hinweise zum Einschalten: solange Ihr Konto besteht (Abschnitt 18).',
               'Snackbert: ob Sie dort ein Konto haben, einen Tag lang; ob Sie Snackbert eingeschaltet haben, bis Sie es ausschalten; dass und wann Sie gemeldet haben, solange der Kochverlauf-Eintrag besteht (Abschnitt 19).',
@@ -738,33 +765,33 @@ export const datenschutz: LegalText[] = [
         ],
       },
       {
-        heading: '26. Pflicht zur Bereitstellung und automatisierte Entscheidungen',
+        heading: '27. Pflicht zur Bereitstellung und automatisierte Entscheidungen',
         blocks: [
           'Sie sind weder gesetzlich noch vertraglich verpflichtet, Daten bereitzustellen. Ohne die für die Anmeldung nötigen Angaben (Abschnitte 5 und 6) können Sie die Anwendung jedoch nicht nutzen. Eine automatisierte Entscheidungsfindung einschließlich Profiling im Sinne von Art. 22 DSGVO findet nicht statt; der Abgleich mit der Zugangsliste ist eine reine Zugangskontrolle.',
         ],
       },
       {
-        heading: '27. Ihre Rechte',
+        heading: '28. Ihre Rechte',
         blocks: [
           'Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20 DSGVO). Ihr Konto können Sie in Ihren Einstellungen selbst löschen (Abschnitt 12). Eine erteilte Einwilligung können Sie jederzeit mit Wirkung für die Zukunft widerrufen (Art. 7 Abs. 3 DSGVO); die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung bleibt unberührt. Zur Ausübung der übrigen Rechte genügt eine Nachricht an die in Abschnitt 1 genannte Adresse.',
           '**Widerspruchsrecht (Art. 21 DSGVO):** Soweit eine Verarbeitung auf Art. 6 Abs. 1 lit. f DSGVO beruht, können Sie ihr aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei denn, wir können zwingende schutzwürdige Gründe nachweisen, die Ihre Interessen, Rechte und Freiheiten überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen.',
         ],
       },
       {
-        heading: '28. Beschwerderecht',
+        heading: '29. Beschwerderecht',
         blocks: [
           'Sie haben das Recht, sich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO), insbesondere in dem Mitgliedstaat Ihres Aufenthaltsorts, Ihres Arbeitsplatzes oder des Orts des mutmaßlichen Verstoßes. Für den Verantwortlichen zuständig ist:',
           'Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen\nKavalleriestraße 2–4\n40213 Düsseldorf',
         ],
       },
       {
-        heading: '29. Datensicherheit',
+        heading: '30. Datensicherheit',
         blocks: [
           'Die Verbindung zur Anwendung ist durchgehend per TLS (HTTPS) verschlüsselt. Wir treffen angemessene technische und organisatorische Maßnahmen, um Ihre Daten vor Verlust, Missbrauch und unbefugtem Zugriff zu schützen.',
         ],
       },
       {
-        heading: '30. Änderungen und Stand',
+        heading: '31. Änderungen und Stand',
         blocks: [
           'Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: Dezember 2026.',
         ],

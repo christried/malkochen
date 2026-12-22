@@ -74,6 +74,12 @@ const serverEnvSchema = databaseEnvSchema.extend({
   // Tests only: where Anthropic's API is instead (a stand-in that keeps what
   // is asked). Empty: Anthropic itself.
   ANTHROPIC_BASE_URL: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).default(''),
+  // Feedback (CONTEXT.md, #547, server/utils/feedback.ts): the address of
+  // christried-feedback, the same everywhere, and this malkochen's own key
+  // for it, one per environment. Without a key the form shows with sending
+  // switched off, and nothing is sent.
+  FEEDBACK_URL: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).default('').transform(url => url || 'https://feedback.christried.me'),
+  FEEDBACK_KEY: z.union([z.literal(''), z.string().min(32)]).default(''),
   // Tests only: the Version the server runs as (server/version.ts), in
   // place of package.json's, so the tests see the same one whatever the
   // newest Version is. Empty: package.json's.
