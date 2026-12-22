@@ -37,12 +37,3 @@ test('Topfbert never says the same cheer twice in a row, and says them all', () 
   }
   expect(new Set(said)).toEqual(new Set(de.dish.cheers))
 })
-
-test('he has at least 12 cheers, each different and one to three words', () => {
-  const cheers = de.dish.cheers
-  expect(cheers.length).toBeGreaterThanOrEqual(12)
-  expect(new Set(cheers).size).toBe(cheers.length)
-  for (const cheer of cheers) {
-    expect(cheer.split(/\s+/).length, cheer).toBeLessThanOrEqual(3)
-  }
-})

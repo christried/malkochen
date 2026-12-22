@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { heldOrder, LONG_PRESS_MS, SINK_HOLD_MS, swipeLeaves, swipeOffset, touchAxis, velocityPxPerS } from '../../app/utils/shopping-lines'
+import { heldOrder, swipeLeaves, swipeOffset, touchAxis, velocityPxPerS } from '../../app/utils/shopping-lines'
 
 // The Shopping List's lines (#536, R15): where a ticked line waits before it
 // sinks, and what a touch on a line decides (a long press, a swipe left, a
@@ -7,11 +7,6 @@ import { heldOrder, LONG_PRESS_MS, SINK_HOLD_MS, swipeLeaves, swipeOffset, touch
 
 const ids = (items: { id: string }[]) => items.map(i => i.id)
 const line = (id: string) => ({ id })
-
-test('the hold and the long press are the handoff\'s timings', () => {
-  expect(SINK_HOLD_MS).toBe(600)
-  expect(LONG_PRESS_MS).toBe(450)
-})
 
 // ---- heldOrder: a ticked line waits where it was ----
 

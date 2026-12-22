@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { confirmsDeletion } from '../../app/utils/delete-board'
 
 // Deleting a Board (PRD story 71) waits until its name is typed: exactly,
-// case and all. Moved down from members.spec.ts (#287): the API only checks
+// case and all. Moved down from the browser tests (#287): the API only checks
 // who may delete.
 
 test('the Board’s name, typed exactly, confirms', () => {
