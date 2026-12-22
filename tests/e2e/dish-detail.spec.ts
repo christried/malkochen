@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { ALLOWLISTED } from '../support/test-auth-env'
+import { atRest } from './at-rest'
 import { signIn } from './auth'
 import { cardAtRest, column } from './board'
 import { expectCardShape } from './card-shape'
@@ -29,11 +30,9 @@ async function openDetail(page: Page, title: string) {
 
 // Where the detail sits once it has finished moving in, in whole pixels. Its
 // contents move too, and for longer than itself: after the morph they rise, and
-// its buttons pop in last. Loops and what follows the scrolling never finish.
+// its buttons pop in last.
 async function settledBox(detail: Locator) {
-  await detail.evaluate(el => Promise.all(el.getAnimations({ subtree: true })
-    .filter(a => a.timeline instanceof DocumentTimeline && Number.isFinite(a.effect?.getComputedTiming().endTime))
-    .map(a => a.finished)))
+  await atRest(detail)
   const box = await detail.boundingBox()
   return box && Object.fromEntries(Object.entries(box).map(([k, v]) => [k, Math.round(v)]))
 }
@@ -324,10 +323,8 @@ test('leaving edit mode scrolled down, the title starts where its field was', as
   await gotoHydrated(page, '/')
   const detail = await openDetail(page, 'Pfeiltasten')
   await detail.getByRole('button', { name: 'Bearbeiten' }).click()
-  // Once edit mode has settled. The picker's Placeholder loop never finishes.
-  await detail.evaluate(el => Promise.all(el.getAnimations({ subtree: true })
-    .filter(a => a.effect?.getTiming().iterations !== Infinity)
-    .map(a => a.finished)))
+  // Once edit mode has settled.
+  await atRest(detail)
   await detail.evaluate(el => el.scrollTo(0, el.scrollHeight))
   expect(await detail.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
   const title = detail.locator('[data-morph-field="title"]')

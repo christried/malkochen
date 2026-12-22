@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect } from './fixtures'
 import { gotoHydrated } from './hydration'
+import { atRest } from './at-rest'
 
 // Your settings: a sheet over the Board (#210), "Einstellungen" in German,
 // "Settings" in English (languages.spec.ts).
@@ -15,6 +16,6 @@ export async function openUserSettings(page: Page, title?: string) {
   await gotoHydrated(page, '/settings')
   const sheet = settingsSheet(page, title)
   await expect(sheet).toBeVisible()
-  await sheet.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)))
+  await atRest(sheet)
   return sheet
 }
