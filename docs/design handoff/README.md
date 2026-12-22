@@ -212,3 +212,12 @@ Overview page: `Malkochen Shopping List.dc.html`, offline as `overviews/R15 Shop
 - "Alles schon auf der Einkaufsliste." has no undo, since nothing changed.
 - Ticked lines stay until someone clears them, so the next person in the shop sees what's done.
 - Open, not designed: a Dish whose Recipe changes after it was put on. Suggestion: the list keeps the old lines (they are text as written).
+
+## 12 · Bringing Dishes back to mind (#490), as built
+No Claude Design round: designed in code from the existing kit, tokens and cast, phone 360 first, light and dark. Nothing in `tokens.json` or `assets/` changed.
+
+### Email Digest: "Heute und morgen geplant"
+- **Where:** in a Board's white block, after its new Dishes and "Im Verlauf", above "Board öffnen": the same small muted heading and list as "Im Verlauf". One line per Dish, its title the link: "Heute: Linsensuppe", "Morgen: Dal".
+- **What:** the Board's Planned Dishes of today and tomorrow in German time, in the Week Plan's order, whoever planned them. A Dish planned twice on a day is named once; one already cooked that day is left out. Who cooks isn't named: the Week Plan says so.
+- **When:** in any Digest that goes out, and with nothing new also on its own. At most once a day per Member, however often the job runs.
+- **Wording:** subject with nothing new "2 Gerichte geplant in 🍜 Kochclub", preview line "Heute und morgen geplant: Linsensuppe, Dal". Intro with a plan only "Das steht auf deinen Boards an:", with both "Das ist seit gestern auf deinen Boards dazugekommen, und das steht an:".

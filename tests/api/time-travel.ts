@@ -11,6 +11,12 @@ export async function backdateCooking(cookingId: string, minutes: number): Promi
   await query(`update cooking set cooked_at = cooked_at - make_interval(mins => $2), arrived_at = arrived_at - make_interval(mins => $2) where id = $1`, [cookingId, minutes])
 }
 
+// Makes the last Email Digest that told a user what is planned (#490) a day
+// older, as if it had gone out yesterday.
+export async function agePlanTold(email: string): Promise<void> {
+  await query(`update email_digest set plan_told_on = plan_told_on - 1 where user_id = (select id from "user" where email = $1)`, [email])
+}
+
 // Makes a deleted Dish, Cooking, Comment, Board or Shopping Item `days` longer deleted, as if it had been
 // deleted that long before.
 export async function backdateDeletion(table: 'dish' | 'cooking' | 'board' | 'comment' | 'shopping_item', id: string, days: number): Promise<void> {

@@ -165,7 +165,7 @@ Topfbert asking a user, on a Board, to switch on Push Notifications (installed a
 _Avoid_: Reminder, nag, banner
 
 **Email Digest**:
-One email in the evening ("Tägliche E-Mail") listing the Dishes, Comments and Votes others added on a user's Boards since the last one ("Im Verlauf"), sent only to users who switched it on (off by default). Nothing new, no email; nothing is listed twice, nor one's own, nor anything on an Archived Dish or a deleted Comment.
+One email in the evening ("Tägliche E-Mail") listing the Dishes, Comments and Votes others added on a user's Boards since the last one ("Im Verlauf"), and the Planned Dishes of today and tomorrow on them ("Heute und morgen geplant"), sent only to users who switched it on (off by default). Nothing new and nothing planned, no email; no news is listed twice, nor one's own, nor anything on an Archived Dish or a deleted Comment. The plan is told whoever made it, once a day, without the Dishes already cooked that day.
 _Avoid_: Newsletter, summary, report
 
 **Placeholder Image**:

@@ -138,6 +138,10 @@ export const pushSubscription = pgTable('push_subscription', {
 export const emailDigest = pgTable('email_digest', {
   userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
   coveredUntil: timestamp('covered_until', { withTimezone: true }).notNull(),
+  // The day of the last run that told what is planned for today and tomorrow
+  // (#490), a calendar date in Europe/Berlin: a second run that day tells it
+  // no more. Null until the first.
+  planToldOn: date('plan_told_on', { mode: 'string' }),
 })
 
 // Snackbert (CONTEXT.md, #423): one row per user once Snackbert was asked

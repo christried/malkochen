@@ -6,12 +6,25 @@ import type { BoardNews, Talk } from '../push'
 // The emails malkochen sends, and how they go out (Resend's API, through
 // `fetch`): the Email Digest (#220), which a Member who switched it on gets
 // in the evening, listing the Dishes others added to their Boards since the
-// last one and the Comments and Votes they gave (#353), the sign-in code
-// (#345), the confirmation of a deleted account (#346) and the Operator's
-// note of a request for the Recipe Finder (#497). Pure apart from
-// that request; who gets a digest, with what, is server/utils/email-digest.ts.
+// last one and the Comments and Votes they gave (#353), and what is planned
+// for today and tomorrow (#490); the sign-in code (#345), the confirmation of a
+// deleted account (#346) and the Operator's note of a request for the Recipe
+// Finder (#497). Pure apart from that request; who gets a digest, with what, is server/utils/email-digest.ts.
 
 export type { BoardNews }
+
+// What the Digest says of one Board: its news, and its Planned Dishes of
+// today and tomorrow (#490), in the Week Plan's order; none when left out.
+export interface DigestBoard extends BoardNews {
+  planned?: PlannedNews[]
+}
+
+export interface PlannedNews {
+  title: string
+  code: string
+  // For tomorrow; else for today.
+  tomorrow: boolean
+}
 
 export interface Email {
   to: string
@@ -76,20 +89,27 @@ function commentStart(comment: string): string {
 }
 
 // One email to `to` about each Board's news (in the order given, each Board
-// with at least one Dish, Comment or Vote): its new Dishes, then the
-// Comments and Votes on its Dishes („Im Verlauf", #353), each newest first,
-// linking back to the app at `origin`.
-export function digestEmail(to: Recipient, news: BoardNews[], origin: string): Email {
-  const boards = news.map(({ talk = [], ...rest }) => ({ ...rest, talk }))
+// with at least one Dish, Comment, Vote or Planned Dish): its new Dishes, then
+// the Comments and Votes on its Dishes („Im Verlauf", #353), each newest first,
+// then what is planned for today and tomorrow (#490), linking back to the app
+// at `origin`.
+export function digestEmail(to: Recipient, news: DigestBoard[], origin: string): Email {
+  const boards = news.map(({ talk = [], planned = [], ...rest }) => ({ ...rest, talk, planned }))
   const t = stringsFor(to.language).emailDigest
   const count = boards.reduce((sum, b) => sum + b.dishes.length, 0)
   const talk = boards.flatMap(b => b.talk)
   const comments = talk.filter(one => 'comment' in one).length
+  const planned = boards.flatMap(b => b.planned)
+  const hasNews = count > 0 || talk.length > 0
   const link = (path: string) => `${origin}${path}`
   const boardName = (board: BoardNews['board']) => `${board.emoji} ${board.name}`
   const onlyBoard = boards.length === 1 ? boardName(boards[0]!.board) : null
-  // Without new Dishes, the Comments and Votes are counted instead.
-  const subject = count > 0 ? t.subject(count, onlyBoard) : t.talkSubject(comments, talk.length - comments, onlyBoard)
+  // Without new Dishes, the Comments and Votes are counted instead; without
+  // those, the Planned Dishes.
+  const subject = count > 0
+    ? t.subject(count, onlyBoard)
+    : talk.length > 0 ? t.talkSubject(comments, talk.length - comments, onlyBoard) : t.plannedSubject(planned.length, onlyBoard)
+  const intro = !hasNews ? t.introPlanned : planned.length > 0 ? t.introBoth : t.intro
   const names = [...new Set(boards.flatMap(b => [...b.dishes.map(d => d.addedBy), ...b.talk.map(one => one.by)]))]
   const greeting = t.greeting(to.name)
   // A Comment or Vote as its line, with `dish` as given (a link in the
@@ -100,12 +120,13 @@ export function digestEmail(to: Recipient, news: BoardNews[], origin: string): E
 
   const text = [
     greeting,
-    t.intro,
-    ...boards.flatMap(({ board, dishes, talk }) => [
+    intro,
+    ...boards.flatMap(({ board, dishes, talk, planned }) => [
       '',
       boardName(board),
       ...dishes.map(d => `- ${d.title} (${t.addedBy(d.addedBy)}): ${link(dishPath(board, d))}`),
       ...talk.length > 0 ? [t.history, ...talk.map(one => `- ${line(one, one.dish.title, text => text)}\n  ${link(dishHistoryPath(board, one.dish))}`)] : [],
+      ...planned.length > 0 ? [t.planned, ...planned.map(d => `- ${t.plannedFor(d.tomorrow, d.title)}\n  ${link(dishPath(board, d))}`)] : [],
       `${t.openBoard}: ${link(boardPath(board))}`,
     ]),
     '',
@@ -114,8 +135,8 @@ export function digestEmail(to: Recipient, news: BoardNews[], origin: string): E
   ].join('\n')
 
   const html = emailPage(to.language, subject, `<h1 style="font-family:Georgia,serif;font-size:24px;font-weight:600;margin:0 0 4px">${escapeHtml(greeting)}</h1>
-<p style="margin:0 0 16px">${escapeHtml(t.intro)}</p>
-${boards.map(({ board, dishes, talk }) => `<div style="background:#FFFFFF;border-radius:16px;padding:16px 20px;margin:0 0 16px">
+<p style="margin:0 0 16px">${escapeHtml(intro)}</p>
+${boards.map(({ board, dishes, talk, planned }) => `<div style="background:#FFFFFF;border-radius:16px;padding:16px 20px;margin:0 0 16px">
 <h2 style="font-family:Georgia,serif;font-size:20px;font-weight:600;margin:0 0 8px"><a href="${escapeHtml(link(boardPath(board)))}" style="color:${INK};text-decoration:none">${escapeHtml(boardName(board))}</a></h2>
 ${dishes.length > 0 ? `<ul style="margin:0 0 12px;padding:0 0 0 20px">
 ${dishes.map(d => `<li style="margin:0 0 4px"><a href="${escapeHtml(link(dishPath(board, d)))}" style="color:${INK}">${escapeHtml(d.title)}</a> <span style="color:${MUTED}">${escapeHtml(t.addedBy(d.addedBy))}</span></li>`).join('\n')}
@@ -124,9 +145,13 @@ ${dishes.map(d => `<li style="margin:0 0 4px"><a href="${escapeHtml(link(dishPat
 <ul style="margin:0 0 12px;padding:0 0 0 20px">
 ${talk.map(one => `<li style="margin:0 0 4px">${line(one, `<a href="${escapeHtml(link(dishHistoryPath(board, one.dish)))}" style="color:${INK}">${escapeHtml(one.dish.title)}</a>`, escapeHtml)}</li>`).join('\n')}
 </ul>
+` : ''}${planned.length > 0 ? `<h3 style="font-size:14px;font-weight:600;color:${MUTED};margin:0 0 4px">${escapeHtml(t.planned)}</h3>
+<ul style="margin:0 0 12px;padding:0 0 0 20px">
+${planned.map(d => `<li style="margin:0 0 4px">${t.plannedFor(d.tomorrow, `<a href="${escapeHtml(link(dishPath(board, d)))}" style="color:${INK}">${escapeHtml(d.title)}</a>`)}</li>`).join('\n')}
+</ul>
 ` : ''}<a href="${escapeHtml(link(boardPath(board)))}" style="display:inline-block;background:${INK};color:#F7F6F2;border-radius:999px;padding:8px 18px;text-decoration:none;font-weight:600">${escapeHtml(t.openBoard)}</a>
 </div>`).join('\n')}
-<p style="color:${MUTED};font-size:13px;margin:24px 0 0">${escapeHtml(t.why)} ${escapeHtml(t.noMore)} <a href="${escapeHtml(link(SETTINGS))}" style="color:${MUTED}">${escapeHtml(t.turnOff)}</a>.</p>`, t.preheader(names))
+<p style="color:${MUTED};font-size:13px;margin:24px 0 0">${escapeHtml(t.why)} ${escapeHtml(t.noMore)} <a href="${escapeHtml(link(SETTINGS))}" style="color:${MUTED}">${escapeHtml(t.turnOff)}</a>.</p>`, hasNews ? t.preheader(names) : `${t.planned}: ${planned.map(d => d.title).join(', ')}`)
 
   return { to: to.email, subject, html, text }
 }

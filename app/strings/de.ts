@@ -1085,7 +1085,7 @@ export const de = {
     pushTitle: 'Benachrichtigungen einschalten?',
     pushText: 'Dann sagt dir dein Handy Bescheid, wenn jemand auf deinen Boards ein Gericht hinzufügt, kommentiert oder einen Daumen gibt.',
     digestTitle: 'Die tägliche E-Mail einschalten?',
-    digestText: 'Abends eine Mail mit dem, was auf deinen Boards neu ist, nur wenn es etwas gibt. Abschalten kannst du sie jederzeit in deinen Einstellungen.',
+    digestText: 'Abends eine Mail mit dem, was auf deinen Boards neu und für heute und morgen geplant ist, nur wenn es etwas gibt. Abschalten kannst du sie jederzeit in deinen Einstellungen.',
     turnOn: 'Einschalten',
     later: 'Später',
     pushOn: 'Benachrichtigungen sind an.',
@@ -1122,19 +1122,24 @@ export const de = {
   // the last one (server/email/index.ts).
   emailDigest: {
     toggle: 'Tägliche E-Mail',
-    hint: 'Abends an deine E-Mail-Adresse, wenn andere auf deinen Boards Gerichte hinzugefügt, kommentiert oder Daumen gegeben haben. Für alle deine Geräte.',
+    hint: 'Abends an deine E-Mail-Adresse, wenn andere auf deinen Boards Gerichte hinzugefügt, kommentiert oder Daumen gegeben haben oder für heute oder morgen etwas geplant ist. Für alle deine Geräte.',
     failed: 'Das hat nicht geklappt. Versuch es gleich noch mal.',
     // The email (#325). `board`: the emoji and name of the one Board it's
     // about; null when it's about several.
     subject: (count: number, board: string | null) => `${newDishCount(count)} ${board ? `in ${board}` : 'auf deinen Boards'}`,
     // With no new Dishes, the Comments and Votes instead (#351).
     talkSubject: (comments: number, votes: number, board: string | null) => `${talkCounts(comments, votes).join(' und ')} ${board ? `in ${board}` : 'auf deinen Boards'}`,
+    // With nothing new, the Planned Dishes of today and tomorrow (#490).
+    plannedSubject: (count: number, board: string | null) => `${dishCount(count)} geplant ${board ? `in ${board}` : 'auf deinen Boards'}`,
     // The inbox's preview line: who added them, in the order the email
     // lists them.
     preheader: (names: string[]) => `Von ${someNames(names)}. Schau mal rein!`,
     // `name`: the recipient's Username, null before they picked one.
     greeting: (name: string | null) => name ? `Hallo ${name}!` : 'Hallo!',
+    // What it's about: news, news and a plan, or only a plan.
     intro: 'Das ist seit gestern auf deinen Boards dazugekommen:',
+    introBoth: 'Das ist seit gestern auf deinen Boards dazugekommen, und das steht an:',
+    introPlanned: 'Das steht auf deinen Boards an:',
     addedBy: (name: string) => `von ${name}`,
     openBoard: 'Board öffnen',
     // A Board's Comments and Votes since the last one, after its new Dishes
@@ -1142,7 +1147,11 @@ export const de = {
     history: 'Im Verlauf',
     comment: (name: string, dish: string, text: string) => `${name} zu ${dish}: „${text}“`,
     voted,
-    why: 'Einmal am Abend, nur wenn’s was Neues gibt: So hast du’s in malkochen eingestellt.',
+    // A Board's Planned Dishes of today and tomorrow (#490), after its news.
+    // `dish` may be a link.
+    planned: 'Heute und morgen geplant',
+    plannedFor: (tomorrow: boolean, dish: string) => `${tomorrow ? 'Morgen' : 'Heute'}: ${dish}`,
+    why: 'Einmal am Abend, nur wenn’s was Neues gibt oder etwas geplant ist: So hast du’s in malkochen eingestellt.',
     // Then the link to your settings, where you switch it off.
     noMore: 'Keine Lust mehr?',
     turnOff: 'Hier ausschalten',
