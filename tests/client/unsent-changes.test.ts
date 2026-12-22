@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { ref } from 'vue'
 import { createBoardModule, type BoardResult } from '../../app/board/board-module'
 import { createUnsentChanges, type SendRun } from '../../app/board/unsent-changes'
@@ -285,4 +285,60 @@ test('the unsent Cooking is recording until it has been sent', async () => {
   await answerAgain(fake)
   await unsent.send()
   expect(module.isRecording(id)).toBe(false)
+})
+
+// What the offline bar counts (useUnsentChanges → OfflineBar). Closing the app
+// loses whatever the device doesn't hold yet, so a change is counted for the
+// Member only once it does.
+test('a change is counted as kept only once the device has stored it', async () => {
+  const store = memoryStore()
+  // The write to the device takes its time: it ends when the test says so.
+  const save = store.unsent.save
+  const writes: (() => void)[] = []
+  store.unsent.save = (userId, changes) => new Promise<void>(done => writes.push(() => void save(userId, changes).then(done)))
+  const { fake, module, unsent } = phone(undefined, store)
+  fake.setAnswers('none')
+
+  await module.moveDish('b', { columnId: 'woche' })!.settled
+  await vi.waitFor(() => expect(writes).toHaveLength(1))
+  // On screen and waiting to be sent, but the app closed now would lose it.
+  expect(unsent.count.value).toBe(1)
+  expect(await store.unsent.load('me')).toEqual([])
+  expect(unsent.keptCount.value).toBe(0)
+
+  writes.shift()!()
+  await vi.waitFor(() => expect(unsent.keptCount.value).toBe(1))
+  expect(await store.unsent.load('me')).toHaveLength(1)
+
+  // A second change waits for its own write; the first stays counted.
+  await module.cookDish('c')!.settled
+  await vi.waitFor(() => expect(writes).toHaveLength(1))
+  expect(unsent.keptCount.value).toBe(1)
+  writes.shift()!()
+  await vi.waitFor(() => expect(unsent.keptCount.value).toBe(2))
+})
+
+test('what the device already held is counted as kept when the app opens, and no longer once it is sent', async () => {
+  const { fake, store, module, unsent } = phone()
+  fake.setAnswers('none')
+  await module.moveDish('b', { columnId: 'woche' })!.settled
+  await unsent.saved()
+
+  const again = phone(fake, store)
+  await again.unsent.ready
+  expect(again.unsent.keptCount.value).toBe(1)
+
+  await answerAgain(fake)
+  await again.unsent.send()
+  expect(again.unsent.keptCount.value).toBe(0)
+})
+
+test('where the device keeps nothing, a change still counts, as it is sent while the app stays open', async () => {
+  const store = memoryStore()
+  store.broken()
+  const { fake, module, unsent } = phone(undefined, store)
+  fake.setAnswers('none')
+  await module.moveDish('b', { columnId: 'woche' })!.settled
+  await unsent.saved()
+  expect(unsent.keptCount.value).toBe(1)
 })

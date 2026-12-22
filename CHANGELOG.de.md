@@ -2,6 +2,30 @@
 
 Was sich bei malkochen für die geändert hat, die es nutzen, das Neueste zuerst. In der App unter „Was ist neu“ (/changelog). Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Die Abschnittsnamen (Added, Changed, Removed, Fixed, Security) bleiben in jeder Sprache englisch: Die App zeigt sie übersetzt. Die englische Fassung ist `CHANGELOG.md`, die italienische `CHANGELOG.it.md`, alle drei ändern sich im selben PR.
 
+## [1.4.0] - 2026-12-22
+
+### Added
+
+- Schick uns Feedback: eine Nachricht, einen Fehler oder eine Idee, unten auf der Seite oder in deinen Einstellungen, auch ohne Anmeldung.
+- Der Rückblick auf euer Kochjahr: Jedes Board zeigt jetzt, was ihr Monat für Monat gekocht habt, was am häufigsten und was zum ersten Mal. Du findest ihn in der Spalte Gekocht.
+- Das Board erinnert ab und zu an ein Stammgericht, das lange niemand gekocht hat. Plan es ein oder schließ es mit einem Tipp.
+- Die E-Mail am Abend sagt jetzt auch, was heute und morgen geplant ist.
+
+### Changed
+
+- Der Rezeptfinder gibt dir das Rezept in deiner Sprache, Deutsch oder Englisch. Mengen und Einheiten bleiben, wie sie dastehen.
+- Die Datenschutzerklärung nennt jetzt auch das Feedback, die Übersetzung der Rezepte und was die E-Mail am Abend und die Erinnerung auf dem Board nutzen.
+
+### Removed
+
+- malkochen gibt es jetzt auf Deutsch und Englisch. Wer Italienisch gewählt hatte, sieht die Sprache des Browsers, sonst Englisch.
+
+### Fixed
+
+- Boards, die du auf deinem Gerät geöffnet hast, gehen auch ohne Verbindung auf. Ab und zu hieß es stattdessen, du seist offline.
+- Im Wochenplan auf dem Handy sitzen lange Titel und Gekocht ✓ wieder richtig, und auf der Einkaufsliste sind Knöpfe und Kreise besser zu sehen.
+- Die Zahl der nicht gesendeten Änderungen stimmt auch, wenn du malkochen gleich schließt.
+
 ## [1.3.1] - 2026-11-13
 
 ### Added

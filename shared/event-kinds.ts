@@ -131,6 +131,10 @@ export const EVENT_KINDS = [
   // it: events of no Board.
   'prompt_shown',
   'prompt_answered',
+  // A Dish Reminder (CONTEXT.md) shown to a Member, once a day, and closed by
+  // them: the event's Dish is the one it named.
+  'dish_reminder_shown',
+  'dish_reminder_closed',
   // Someone opened a Dish Link page (CONTEXT.md: Dish Link), signed in or not.
   'dish_link_opened',
 ] as const

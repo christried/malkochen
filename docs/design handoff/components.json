@@ -707,7 +707,7 @@
     "added": "R14",
     "variants": [
       "phone block: header (date pebble 40×38 radius.blob + weekday, Figtree 600 16) + \"+\" (40px surface circle) on the right, then its Planned Dishes, gap 8",
-      "desktop column: header (pebble 38×36 + short weekday \"Mo\"), Planned Dishes gap 10, then a dashed \"+\" row (40px, radius.field, line-strong 2px dashed); radius 26 22 0 0; fill color.day-fill"
+      "desktop column: header (pebble 38×36 + short weekday \"Mo\"), Planned Dishes gap 10, then a dashed \"+\" row (40px, radius.field, line-strong 2px dashed); radius 26 22 0 0 (as built, #521: 26 22 28 24, as the column ends above the page's footer); fill color.day-fill"
     ],
     "states": [
       "default (pebble surface-muted)",
@@ -1048,7 +1048,7 @@
     "variants": [
       "phone: full-width row, min-height 56 (size.shop-row), padding 16 12 16 10, text 500 17/24, wraps freely",
       "desktop: min-height 50, padding 14 10, text 500 16/22",
-      "checkbox: 28px pebble (radius.blob), 2px line-strong border; ticked: fill color.derived.tick with tick-ink check (3.2 stroke); sits on the first text line (margin-top −2 / −3)",
+      "checkbox: 28px pebble (radius.blob), 2px text-muted border (as built, #527; designed as line-strong); ticked: fill color.derived.tick with tick-ink check (3.2 stroke); sits on the first text line (margin-top −2 / −3)",
       "separator: 1px line from x 50 to −12, above every row but the first"
     ],
     "states": [
@@ -1118,6 +1118,7 @@
   {
     "name": "IngredientPicker",
     "added": "R15",
+    "asBuilt": "The Dish's thumb and title are a row under the sheet's own head; plain rows, no card or separators (#527).",
     "placement": "From \"Auf die Einkaufsliste\" at the end of the Zutaten card in the Dish detail.",
     "variants": [
       "phone: content-height BottomSheet; header thumb 46 + \"Auf die Einkaufsliste\" (Petrona 500 22) + Dish title (500 13.5, one line) + close",

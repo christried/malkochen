@@ -260,7 +260,7 @@ const quietButton = 'transition-transform duration-tap ease-tap active:scale-95 
           >
             <button
               type="button"
-              class="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-surface text-button text-text shadow-small transition-transform duration-tap ease-tap active:scale-95 focus-visible:outline-2 focus-visible:outline-focus"
+              class="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-surface-muted text-button text-text transition-transform duration-tap ease-tap active:scale-95 focus-visible:outline-2 focus-visible:outline-focus"
               aria-haspopup="dialog"
               data-put-on-list
               @click="emit('putOn', $event.currentTarget as HTMLElement)"

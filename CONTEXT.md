@@ -133,7 +133,7 @@ What a Dish says about how it's made ("Rezept"): its Ingredients and its Steps. 
 _Avoid_: Recipe for the Dish itself, instructions, method
 
 **Ingredient**:
-One line of a Recipe, as plain text the way it was written ("200 g Mehl"). malkochen doesn't know its amount or unit.
+One line of a Recipe, as plain text ("200 g Mehl"). malkochen doesn't know its amount or unit.
 _Avoid_: Item, product, component
 
 **Step**:
@@ -141,7 +141,7 @@ One thing to do in a Recipe, as plain text, in a numbered order ("Schritt").
 _Avoid_: Instruction, direction, stage
 
 **Recipe Finder**:
-malkochen finding a Dish's Recipe by itself ("Rezeptfinder"), from a food blog's recipe, the Caption or a page the Caption links to. Only for the few users the Operator switched it on for (ADR 0013); it takes what's written, adds nothing of its own, never replaces a Recipe that has anything in it, and says "Kein Rezept gefunden" when it finds nothing.
+malkochen finding a Dish's Recipe by itself ("Rezeptfinder"), from a food blog's recipe, the Caption or a page the Caption links to, in the language of the Member who asked: a Recipe in another one is translated, its amounts and units left as written. Only for the few users the Operator switched it on for (ADR 0013); it adds nothing of its own, never replaces a Recipe that has anything in it, and says "Kein Rezept gefunden" when it finds nothing.
 _Avoid_: Allowlist (that's for signing up), AI recipe, auto recipe, import
 
 **Dish Link**:
@@ -162,10 +162,14 @@ _Avoid_: Alert, reminder
 
 **Notification Prompt**:
 Topfbert asking a user, on a Board, to switch on Push Notifications (installed app only) or the Email Digest, with "Einschalten" and "Später". Each is asked at most once every 30 days, never two within 48 hours, never in the same visit as the Tour or the Changelog Popup, and not before a new user's second day.
-_Avoid_: Reminder, nag, banner
+_Avoid_: Reminder (that's a Dish Reminder), nag, banner
+
+**Dish Reminder**:
+A calm card on the Board ("Lange nicht gekocht") bringing one Dish back to mind: a Stammgericht or Klassiker nobody cooked for 90 days and nobody has planned, the one uncooked longest first. It says when the Dish was cooked last and offers "Einplanen" to a Member who may plan. Each Member gets at most one a week per Board, for the day it first shows or until they hide it, never the same Dish again within 90 days, and never in a visit with a Notification Prompt, the Tour or the Changelog Popup. No Push Notification comes of it.
+_Avoid_: Forgotten Dish, suggestion, notification
 
 **Email Digest**:
-One email in the evening ("Tägliche E-Mail") listing the Dishes, Comments and Votes others added on a user's Boards since the last one ("Im Verlauf"), sent only to users who switched it on (off by default). Nothing new, no email; nothing is listed twice, nor one's own, nor anything on an Archived Dish or a deleted Comment.
+One email in the evening ("Tägliche E-Mail") listing the Dishes, Comments and Votes others added on a user's Boards since the last one ("Im Verlauf"), and the Planned Dishes of today and tomorrow on them ("Heute und morgen geplant"), sent only to users who switched it on (off by default). Nothing new and nothing planned, no email; no news is listed twice, nor one's own, nor anything on an Archived Dish or a deleted Comment. The plan is told whoever made it, once a day, without the Dishes already cooked that day.
 _Avoid_: Newsletter, summary, report
 
 **Placeholder Image**:
@@ -212,6 +216,10 @@ _Avoid_: Rating, like, review, score
 Everything that happened to a Dish, oldest first, at the bottom of its detail ("Verlauf"): when it was added, its Cookings, Votes and Comments; moves aren't part of it. The card turns orange when another Member added a Comment, Vote or Cooking since you last opened the Dish ("Neues im Verlauf"), apart from a New Dish's "Neu".
 _Avoid_: Cooking History, timeline, activity feed, log
 
+**Recap**:
+A year of what was cooked on a Board ("Rückblick"), for its Members: the Cookings by month, the Dishes cooked most often, those cooked for the first time, how many were added and who cooked. A Cooking counts in the year and month of its day in German time. It names only the Board's Members now, in their usual order and without numbers, so nobody who left and no Deleted Account; Archived Dishes aren't in it. It tells what there was, never what there wasn't: a year without Cookings has none.
+_Avoid_: Statistics, review, year in review, ranking
+
 **Archived Dish**:
 A Dish taken off its Board ("Archivieren"), kept in the Board's Archive ("Archiv" in Board Settings) for 30 days, during which Members can restore it and the Owner can delete it for good. After 30 days it's gone, with its images.
 _Avoid_: Deleted Dish, trash, bin
@@ -247,6 +255,14 @@ _Avoid_: Dashboard, admin panel, admin console
 **Event Log**:
 Everything that happens in malkochen, one event each time, on Boards and around them (sign-ups, sign-ins, settings changes, deleted accounts, notifications sent, Open Sign-up switched). Each says when, what kind and which Board, Dish and user, and is kept indefinitely. The Admin Page shows names, titles and Comments as they are now, so what's been deleted shows as deleted there.
 _Avoid_: Activity feed, audit log, Dish History
+
+**Feedback**:
+What anyone, signed in or not, sends the Operator from malkochen itself: a Message, a Bug Report ("Fehler") or an Idea ("Idee"). It says nothing about who sent it and isn't in the Event Log.
+_Avoid_: Contact form, support request, ticket, Comment (that's on a Dish)
+
+**Reply Address**:
+The email address someone may leave with a Message, and only with a Message, to get an answer. Never filled in for them, not even from their account.
+_Avoid_: Contact email, sender
 
 **Changelog**:
 The page listing what changed for users in each Version ("Was ist neu"), newest first. Only what users notice goes in.

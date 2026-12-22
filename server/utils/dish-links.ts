@@ -5,7 +5,7 @@ import type { Placeholder } from '../../shared/placeholders'
 import { db } from '../db'
 import { board, dish } from '../db/schema'
 import type { SourceKind } from '../source-lookup'
-import { auth, signInRefusal, type SessionUser } from './auth'
+import { optionalUser } from './auth'
 import { accessOn } from './board-access'
 import { detailsOf, recordEvents } from './events'
 import { FORGOTTEN_INVITE_COOKIE, lookUpSecret } from './invites'
@@ -116,13 +116,6 @@ export async function liveDishBySecret(secret: string) {
     .innerJoin(board, eq(board.id, dish.boardId))
     .where(and(eq(dish.linkSecret, secret), isNull(dish.deletedAt), isNull(board.deletedAt)))
   return found ?? null
-}
-
-// The signed-in user of a request to a public route, or null: never
-// throws, since being signed out is what the route is for.
-async function optionalUser(event: H3Event): Promise<SessionUser | null> {
-  const session = await auth.api.getSession({ headers: event.headers }).catch(() => null)
-  return session && !signInRefusal(session.user) ? session.user : null
 }
 
 // The Dish Link page's data for the link in the route (what follows /d/),

@@ -45,4 +45,11 @@ export const CLIENT_RATE_LIMITS = {
   'sign-in-codes-per-ip': { calls: 10, window: '1 hour' },
 } as const
 
+// Feedback (#547), counted one by one in a rolling hour rather than in a fixed
+// window, so the form can say when the next goes through
+// (server/utils/feedback.ts): what one person may send, by account or, signed
+// out, by IP address, and what everyone signed out may send together. Only
+// what arrived counts.
+export const FEEDBACK_LIMITS = { person: 5, signedOut: 30, window: '1 hour' } as const
+
 export type ClientRateLimited = keyof typeof CLIENT_RATE_LIMITS

@@ -17,8 +17,8 @@ import { landingBoardId, removeUsers, seedDish, setSeen } from './seed'
 // open shows the offline bar instead (#458), further down.
 
 // The service worker is what serves the Offline page (blocked elsewhere,
-// playwright.config.ts).
-test.use({ serviceWorkers: 'allow' })
+// playwright.config.ts). gc() is for the test with the worker's garbage collected.
+test.use({ serviceWorkers: 'allow', launchOptions: { args: ['--js-flags=--expose-gc'] } })
 
 // A page that isn't kept on the device (#461): the Offline page is what it gets.
 // The app's own addresses open the kept Boards instead, further down.
@@ -349,29 +349,36 @@ async function createBoard(page: Page, name: string, dishes: string[] = []) {
   return board
 }
 
-test('a Board opened on the device opens cold offline, its Dish and the switcher too, with an Unsent Change kept through a reload', async ({ page, context }) => {
-  test.slow()
-  // The app keeps the files of the pages it opens offline (the start, the
-  // share target) as soon as the worker is in control, not only the ones this
-  // test visits: the development server's hundreds of files make that too slow
-  // for every test, so it is asked for here.
+// Has the worker keep the app itself, so its pages open cold offline
+// (service-worker.client.ts). Elsewhere that happens by itself: the
+// development server's hundreds of files make it too slow for every test, and
+// too many for what the browser remembers a page loaded.
+async function keepsApp(page: Page) {
   await page.addInitScript(() => {
     (window as { e2eSeedOffline?: boolean }).e2eSeedOffline = true
+    performance.setResourceTimingBufferSize(2000)
   })
+}
+
+// Once it has: the app shell comes last, when every file is there.
+async function appKept(page: Page) {
+  await expect.poll(() => page.evaluate(async () => await caches.match('/app-shell') !== undefined), { timeout: 60_000 }).toBe(true)
+}
+
+test('a Board opened on the device opens cold offline, its Dish and the switcher too, with an Unsent Change kept through a reload', async ({ page, context }) => {
+  test.slow()
+  await keepsApp(page)
   await removeUsers(HILDEGARD)
   await signIn(page, HILDEGARD)
   const board = await createBoard(page, 'Kochclub Offline', ['Linsensuppe', 'Pasta'])
   const never = await createBoard(page, 'Nie geöffnet')
 
-  // Opened online: kept. The worker takes control, and the reload sends the
-  // app's files through it. A Dish's detail is opened too, for its History.
+  // Opened online, once: kept. A Dish's detail is opened too, for its History.
   await gotoHydrated(page, `/b/${board.slug}`)
-  await serviceWorkerInControl(page)
-  await reloadHydrated(page)
   await page.getByRole('link', { name: 'Linsensuppe' }).click()
   const detail = page.getByRole('dialog', { name: 'Linsensuppe' })
-  // The development server is still handing out the files asked for above,
-  // so the detail's own take a few seconds to come through.
+  // The development server is still handing out the files the worker keeps, so
+  // the detail's own take a few seconds to come through.
   await expect(detail.getByRole('heading', { name: 'Linsensuppe', level: 1 })).toBeVisible({ timeout: 20_000 })
   const dishUrl = page.url()
   await detail.getByRole('button', { name: 'Schließen' }).first().click()
@@ -380,7 +387,7 @@ test('a Board opened on the device opens cold offline, its Dish and the switcher
   await expect.poll(() => kept(page, 'listings')).toHaveLength(1)
   await expect.poll(() => kept(page, 'histories')).toHaveLength(1)
   await expect.poll(() => kept(page, 'user')).toHaveLength(1)
-  await expect.poll(() => page.evaluate(async () => (await (await caches.open('assets-v1')).keys()).some(request => request.url.includes('/pages/share.vue')))).toBe(true)
+  await appKept(page)
 
   // The app opened cold with no connection starts on that Board.
   await context.setOffline(true)
@@ -406,6 +413,8 @@ test('a Board opened on the device opens cold offline, its Dish and the switcher
   await page.getByRole('button', { name: 'Gekocht ✓: „Pasta“' }).click()
   await expect(titles(page, 'Gekocht')).toHaveText(['Pasta'])
   await expect(bar(page, '1 noch nicht gesendet')).toBeVisible()
+  // It shows a moment before it is on the device.
+  await expect.poll(() => kept(page, 'unsent')).toHaveLength(1)
   await page.reload()
   await expect(titles(page, 'Gekocht')).toHaveText(['Pasta'], cold)
   await expect(titles(page, 'Ideen')).toHaveText(['Linsensuppe'])
@@ -433,6 +442,30 @@ test('a Board opened on the device opens cold offline, its Dish and the switcher
     const served = await (await page.request.get(`/api/boards/${board.id}`)).json() as { columns: { isGekocht: boolean, dishes: { title: string }[] }[] }
     return served.columns.find(c => c.isGekocht)!.dishes.map(d => d.title)
   }).toEqual(['Pasta'])
+})
+
+// #525: Chromium cut short what the worker answered with from its cache when it
+// collected the worker's garbage meanwhile, and a Board opened to "Du bist
+// offline." for lack of a file or two. It comes when it comes, so here it is
+// made to come all the time.
+test('a Board kept on the device opens cold offline every time, with the service worker collecting its garbage all along', async ({ page, context }) => {
+  test.slow()
+  await keepsApp(page)
+  await removeUsers(HILDEGARD)
+  await signIn(page, HILDEGARD)
+  const board = await createBoard(page, 'Kochclub Immer', ['Linsensuppe'])
+  await gotoHydrated(page, `/b/${board.slug}`)
+  await expect.poll(() => kept(page, 'boards')).toHaveLength(1)
+  await appKept(page)
+  await context.setOffline(true)
+  await context.serviceWorkers()[0]!.evaluate(() => {
+    setInterval(() => (globalThis as unknown as { gc: () => void }).gc(), 20)
+  })
+
+  for (let open = 0; open < 5; open++) {
+    await page.goto(`/b/${board.slug}`)
+    await expect(titles(page, 'Ideen')).toHaveText(['Linsensuppe'], { timeout: 20_000 })
+  }
 })
 
 test('a Board left is removed from the device the next time online, and signing out removes all of it', async ({ page, browser }) => {
@@ -607,18 +640,14 @@ test('a Dish added offline by link without a title shows at once and marked, and
 
 test('a Dish shared to malkochen cold and offline opens Add Dish with the link filled in, is kept through a reload, and is added once back', async ({ page, context }) => {
   test.slow()
-  await page.addInitScript(() => {
-    (window as { e2eSeedOffline?: boolean }).e2eSeedOffline = true
-  })
+  await keepsApp(page)
   await removeUsers(HILDEGARD)
   await signIn(page, HILDEGARD)
   const board = await createBoard(page, 'Kochclub Teilen', ['Linsensuppe'])
   await gotoHydrated(page, `/b/${board.slug}`)
-  await serviceWorkerInControl(page)
-  await reloadHydrated(page)
   await expect.poll(() => kept(page, 'boards')).toHaveLength(1)
   await expect.poll(() => kept(page, 'user')).toHaveLength(1)
-  await expect.poll(() => page.evaluate(async () => (await (await caches.open('assets-v1')).keys()).some(request => request.url.includes('/pages/share.vue'))), { timeout: 20_000 }).toBe(true)
+  await appKept(page)
 
   await context.setOffline(true)
   await page.goto(`/share?${new URLSearchParams({ title: 'Video', text: 'Schau mal', url: REEL })}`)
@@ -628,6 +657,7 @@ test('a Dish shared to malkochen cold and offline opens Add Dish with the link f
   await sheet.getByRole('button', { name: 'Speichern' }).click()
   await expect(titles(page, 'Ideen')).toHaveText(['instagram.com', 'Linsensuppe'])
   await expect(bar(page, '1 noch nicht gesendet')).toBeVisible()
+  await expect.poll(() => kept(page, 'unsent')).toHaveLength(1)
 
   await page.reload()
   await expect(titles(page, 'Ideen')).toHaveText(['instagram.com', 'Linsensuppe'])

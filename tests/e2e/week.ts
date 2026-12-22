@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import pg from 'pg'
 import { addDays, weekStart } from '../../app/board/week-days'
 import { berlinDay } from '../../app/strings/intl'
+import { atRest } from './at-rest'
 import { expect } from './fixtures'
 
 // The Week Plan as a user sees it, and the writes a test makes through the API.
@@ -45,6 +46,11 @@ export function plannedTitles(list: Locator) {
   return list.getByRole('link')
 }
 
+// Waits until the Week Plan stands still: switched to, it slides in from the
+// side and its days rise one after another, so what is measured or clicked by
+// its place meanwhile is somewhere else a moment later.
+export const weekAtRest = (page: Page) => atRest(page.getByTestId('week-plan'))
+
 // A mouse picking a Planned Dish up by its middle and letting go at `to`.
 export async function mouseDrag(page: Page, from: Locator, to: { x: number, y: number }) {
   const box = (await from.boundingBox())!
@@ -76,6 +82,24 @@ export async function seedCookingDaysAgo(boardId: string, title: string, daysAgo
       `insert into cooking (dish_id, cooked_at)
        select d.id, now() - make_interval(days => $3::int) from dish d where d.board_id = $1 and d.title = $2`,
       [boardId, title, daysAgo],
+    )
+  }
+  finally {
+    await client.end()
+  }
+}
+
+// Cookings of the Dish at these moments (ISO times), recorded by the user with
+// that email, or by nobody, put straight into the test database.
+export async function seedCookingsAt(boardId: string, title: string, moments: string[], recordedBy: string | null = null) {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
+  await client.connect()
+  try {
+    await client.query(
+      `insert into cooking (dish_id, cooked_at, recorded_by)
+       select d.id, m.at::timestamptz, (select id from "user" where email = $4)
+       from dish d, unnest($3::text[]) m(at) where d.board_id = $1 and d.title = $2`,
+      [boardId, title, moments, recordedBy],
     )
   }
   finally {

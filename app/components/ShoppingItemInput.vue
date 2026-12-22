@@ -110,38 +110,43 @@ function remove() {
   </form>
   <form
     v-else
-    class="flex min-h-14 flex-1 items-center gap-2 px-2"
+    class="flex min-h-14 flex-1 items-center px-1"
     @submit.prevent="finish"
   >
-    <label class="min-w-0 flex-1">
-      <span class="sr-only">{{ t.shopping.editLabel }}</span>
-      <input
-        ref="field"
-        v-model="edited"
-        type="text"
-        enterkeyhint="done"
-        autocomplete="off"
-        :maxlength="SHOPPING_LIMITS.characters"
-        class="h-11 w-full rounded-pill bg-surface-muted px-4 text-body outline-none focus-visible:outline-2 focus-visible:outline-focus"
-        data-shopping-edit
-        @keydown.esc.prevent="cancel"
-        @blur="finish"
-      >
-    </label>
-    <!-- Pressing the button must not blur the field first (that would save): the press is kept, the click removes. -->
-    <button
-      type="button"
-      class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-swipe-danger text-on-swipe-danger transition-transform duration-tap ease-tap active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      :aria-label="t.shopping.remove(text ?? '')"
-      data-shopping-remove
-      @pointerdown.prevent
-      @mousedown.prevent
-      @click="remove"
+    <AppField
+      :label="t.shopping.editLabel"
+      :control-id="fieldId"
+      class="min-w-0 flex-1"
     >
-      <AppIcon
-        name="trash"
-        :size="18"
-      />
-    </button>
+      <div class="field-row h-12">
+        <input
+          :id="fieldId"
+          ref="field"
+          v-model="edited"
+          type="text"
+          enterkeyhint="done"
+          autocomplete="off"
+          :maxlength="SHOPPING_LIMITS.characters"
+          data-shopping-edit
+          @keydown.esc.prevent="cancel"
+          @blur="finish"
+        >
+        <!-- Pressing the button must not blur the field first (that would save): the press is kept, the click removes. -->
+        <button
+          type="button"
+          class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-surface-muted text-danger transition-transform duration-tap ease-tap active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          :aria-label="t.shopping.remove(text ?? '')"
+          data-shopping-remove
+          @pointerdown.prevent
+          @mousedown.prevent
+          @click="remove"
+        >
+          <AppIcon
+            name="trash"
+            :size="18"
+          />
+        </button>
+      </div>
+    </AppField>
   </form>
 </template>

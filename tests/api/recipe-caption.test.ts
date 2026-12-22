@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, test } from 'vitest'
-import { CAPTION_INSTRUCTIONS } from '../../server/recipe-finder/model'
+import { captionInstructions } from '../../server/recipe-finder/model'
 import type { RecipeFinderStatus } from '../../shared/recipe-finder'
-import { startAnthropicService, type AnthropicService } from '../support/anthropic-service'
+import { askedFor, startAnthropicService, type AnthropicService } from '../support/anthropic-service'
 import {
   CHATTER_TIKTOK,
   DOWN_BLOG_WITH_CAPTION,
@@ -153,7 +153,7 @@ test('a Dish whose Caption holds a recipe gets its Ingredients and Steps from it
   }
 })
 
-test('the model is asked only when the Source\'s page carried no recipe data', async () => {
+test('the Caption is read only when the Source\'s page carried no recipe data', async () => {
   const allen = await finderUser(OWNER)
   const board = await sharedBoard(allen, 'Seite zuerst')
   const withData = await addDish(allen, board.id, 'Seite mit Rezept', RECIPE_BLOG_WITH_CAPTION)
@@ -162,11 +162,11 @@ test('the model is asked only when the Source\'s page carried no recipe data', a
   const answer = await found(allen, withData)
 
   expect(answer.dish.recipe).toEqual({ ...RECIPE_BLOG_RECIPE, link: null })
-  expect(anthropic.requests).toHaveLength(0)
+  expect(anthropic.requests.map(askedFor)).toEqual(['recipe'])
 
   const without = await addDish(allen, board.id, 'Seite ohne Rezept', NO_RECIPE_BLOG_WITH_CAPTION)
   expect((await found(allen, without)).dish.recipe).toEqual({ ...RECIPE, link: null })
-  expect(anthropic.requests).toHaveLength(1)
+  expect(anthropic.requests.map(askedFor)).toEqual(['recipe', 'caption'])
 })
 
 test('what is sent is the instructions and the Caption as data, and nothing about the user, the Board or the Dish', async () => {
@@ -182,7 +182,7 @@ test('what is sent is the instructions and the Caption as data, and nothing abou
   const { apiKey, body } = anthropic.requests[0]!
   expect(apiKey).toBe(TEST_ANTHROPIC_API_KEY)
   expect(body.model).toBe('claude-haiku-5-5')
-  expect(body.system).toBe(CAPTION_INSTRUCTIONS)
+  expect(body.system).toBe(captionInstructions('de'))
   expect(body.messages).toEqual([{ role: 'user', content: `<caption>\n${RECIPE_CAPTION}\n</caption>` }])
   for (const unsent of ['tools', 'tool_choice', 'thinking', 'temperature', 'top_p', 'top_k', 'metadata']) expect(body).not.toHaveProperty(unsent)
   const sent = JSON.stringify(body)

@@ -8,7 +8,8 @@ import type { AchievementLevel } from '../utils/achievement'
 import type { EventGroup, SourceColumn } from '../../shared/admin'
 import type { DishField, EventKind } from '../../shared/event-kinds'
 import type { SectionKind } from '../../shared/changelog'
-import type { LanguageChoice } from '../../shared/language'
+import type { FeedbackKind, FeedbackLimited } from '../../shared/feedback'
+import type { Language } from '../../shared/language'
 import type { Placeholder } from '../../shared/placeholders'
 import type { SourceBadgeKind } from '../../shared/source-badge'
 import type { SourceKind } from '../../server/source-lookup'
@@ -53,7 +54,7 @@ function unsentChange(kind: UnsentKindName, label: string, text?: string): strin
   }
 }
 
-const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange } = intlFor('de')
+const { number, plural, day: addedDate, dayInFull, dateTime: eventTime, dayWithYear, month: monthAndYear, moment, time, isToday, weekday, weekdayShort, dayNumber, dayMonth, weekRange, monthOf, monthName, monthShort, monthLetter } = intlFor('de')
 
 // A day by its name, and after the current week with its date: "Samstag",
 // "Donnerstag, 26. November".
@@ -123,6 +124,47 @@ export const de = {
     languages: 'Sprachen',
     bindingVersion: 'Zur verbindlichen deutschen Fassung',
   },
+  // The Feedback form (#547, FeedbackSheet): "Feedback" beside the legal links
+  // and in Your Settings (`settingsHint`) opens it. The kinds, and per kind
+  // the text field's label and an example. `off`: this malkochen has no key
+  // for the service. `limited`: over a limit, one's own or that of everyone
+  // signed out together, with the minutes until the next goes through.
+  feedback: {
+    title: 'Feedback',
+    close: 'Feedback schließen',
+    settingsHint: 'Sag uns, was dir gefällt, was nicht klappt oder was dir fehlt.',
+    intro: 'Was gefällt dir, was klappt nicht, was fehlt dir? Schreib es einfach auf.',
+    kind: 'Worum geht es?',
+    kinds: { 'message': 'Nachricht', 'bug-report': 'Fehler', 'idea': 'Idee' } satisfies Record<FeedbackKind, string>,
+    text: { 'message': 'Deine Nachricht', 'bug-report': 'Was klappt nicht?', 'idea': 'Was fehlt dir?' } satisfies Record<FeedbackKind, string>,
+    placeholder: {
+      'message': 'Zum Beispiel: Der Wochenplan rettet uns jeden Dienstag.',
+      'bug-report': 'Zum Beispiel: Ich hake Milch ab und sie steht gleich wieder da.',
+      'idea': 'Zum Beispiel: ein Platz für die Reste von gestern.',
+    } satisfies Record<FeedbackKind, string>,
+    replyAddress: 'E-Mail-Adresse, wenn du magst',
+    replyHint: 'Nur mit Adresse können wir dir antworten. Ohne bleibst du anonym.',
+    noAnswer: 'Eine Antwort gibt es nur auf eine Nachricht mit E-Mail-Adresse.',
+    anonymous: 'Dein Name und dein Konto gehen nicht mit.',
+    privacyLink: 'Mehr dazu im Datenschutz',
+    send: 'Abschicken',
+    sending: 'Wird abgeschickt',
+    retry: 'Nochmal versuchen',
+    problems: {
+      empty: 'Schreib erst etwas rein.',
+      tooLong: 'Das ist zu lang. Höchstens 5.000 Zeichen, mit vielen Emojis weniger.',
+      address: 'Das ist keine E-Mail-Adresse.',
+    },
+    notArrived: 'Das ist leider nicht angekommen. Dein Text ist noch da.',
+    limited: {
+      person: (minutes: number) => `Das war schon viel auf einmal, danke! In ${number(minutes)} ${plural(minutes, { one: 'Minute', other: 'Minuten' })} geht es weiter. Dein Text bleibt so lange hier.`,
+      signedOut: (minutes: number) => `Gerade kommt sehr viel Feedback an. In ${number(minutes)} ${plural(minutes, { one: 'Minute', other: 'Minuten' })} geht es weiter. Dein Text bleibt so lange hier.`,
+    } satisfies Record<FeedbackLimited['limit'], (minutes: number) => string>,
+    off: 'Abschicken geht hier nicht: Es fehlt der Schlüssel für den Feedback-Dienst.',
+    thanks: 'Danke dir! Ist angekommen.',
+    thanksSub: 'Topfbert hat es gleich weitergereicht.',
+    done: 'Fertig',
+  },
   // The Changelog (pages/changelog.vue, #354): its title, also the link at
   // the end of Your Settings and under the sign-in screen; `current` says
   // which Version you have, under that link, and `isNew` marks it while the
@@ -133,7 +175,7 @@ export const de = {
     back: 'Zurück',
     current: (version: string) => `Du nutzt malkochen ${version}.`,
     isNew: 'Neu',
-    eyebrow: 'Versionen',
+    versions: 'Versionen',
     versionPrefix: 'Version ',
     newest: 'Neueste',
     copyLink: (v: string) => `Link zu Version ${v} kopieren`,
@@ -1008,13 +1050,14 @@ export const de = {
     close: 'Einstellungen schließen',
     account: 'Konto',
     language: 'Sprache',
-    // Each language named in itself, the same in every language.
+    // Each language named in itself, the same in every language; Italian is
+    // kept, but not offered (shared/language.ts).
     languages: {
       auto: 'Automatisch',
       de: 'Deutsch',
       en: 'English',
       it: 'Italiano',
-    } satisfies Record<LanguageChoice, string>,
+    } satisfies Record<'auto' | Language, string>,
     languageFailed: 'Das hat nicht geklappt. Versuch es gleich noch mal.',
     signOut: 'Abmelden',
     // Your own Profile Picture, shown instead of your Google photo.
@@ -1042,11 +1085,46 @@ export const de = {
     pushTitle: 'Benachrichtigungen einschalten?',
     pushText: 'Dann sagt dir dein Handy Bescheid, wenn jemand auf deinen Boards ein Gericht hinzufügt, kommentiert oder einen Daumen gibt.',
     digestTitle: 'Die tägliche E-Mail einschalten?',
-    digestText: 'Abends eine Mail mit dem, was auf deinen Boards neu ist, nur wenn es etwas gibt. Abschalten kannst du sie jederzeit in deinen Einstellungen.',
+    digestText: 'Abends eine Mail mit dem, was auf deinen Boards neu und für heute und morgen geplant ist, nur wenn es etwas gibt. Abschalten kannst du sie jederzeit in deinen Einstellungen.',
     turnOn: 'Einschalten',
     later: 'Später',
     pushOn: 'Benachrichtigungen sind an.',
     digestOn: 'Die tägliche E-Mail ist an.',
+  },
+  // The Recap (CONTEXT.md, #490): a year of what was cooked on a Board, and
+  // the link to it in the Gekocht Column. It tells what there was, never what
+  // there wasn't.
+  recap: {
+    title: 'Rückblick',
+    back: 'Zurück zum Board',
+    earlier: 'Früheres Jahr',
+    later: 'Späteres Jahr',
+    cookings: (count: number) => `${number(count)}× gekocht`,
+    dishes: (count: number) => count === 1 ? 'Ein Gericht' : `${number(count)} verschiedene Gerichte`,
+    added: (count: number) => `${number(count)} neu auf dem Board`,
+    byMonth: 'Monat für Monat',
+    count: number,
+    // A month's column for screen readers: "März: 3× gekocht".
+    inMonth: (month: number, count: number) => `${monthName(month)}: ${number(count)}× gekocht`,
+    monthName,
+    monthShort,
+    monthLetter,
+    mostCooked: 'Am häufigsten gekocht',
+    times: (count: number) => `${number(count)}×`,
+    firstCooked: 'Zum ersten Mal gekocht',
+    showAll: (count: number) => `Alle ${number(count)} zeigen`,
+    showFewer: 'Weniger zeigen',
+    cooks: 'Wer gekocht hat',
+    emptyTitle: 'Hier entsteht der Rückblick.',
+    emptyText: 'Nach dem ersten „Gekocht ✓“ steht hier, was es auf diesem Board gab.',
+  },
+  // The Dish Reminder (CONTEXT.md, #490): the Board's card with one Dish not
+  // cooked in a while. It says when it was cooked last, never that anyone
+  // should have.
+  reminder: {
+    title: 'Lange nicht gekocht',
+    lastCooked: (at: Date, now = new Date()) => `Zuletzt im ${monthOf(at, now)}`,
+    close: 'Ausblenden',
   },
   // Push notifications (#219): turned on per device in your settings, sent
   // when someone else adds a Dish to one of your Boards.
@@ -1079,19 +1157,24 @@ export const de = {
   // the last one (server/email/index.ts).
   emailDigest: {
     toggle: 'Tägliche E-Mail',
-    hint: 'Abends an deine E-Mail-Adresse, wenn andere auf deinen Boards Gerichte hinzugefügt, kommentiert oder Daumen gegeben haben. Für alle deine Geräte.',
+    hint: 'Abends an deine E-Mail-Adresse, wenn andere auf deinen Boards Gerichte hinzugefügt, kommentiert oder Daumen gegeben haben oder für heute oder morgen etwas geplant ist. Für alle deine Geräte.',
     failed: 'Das hat nicht geklappt. Versuch es gleich noch mal.',
     // The email (#325). `board`: the emoji and name of the one Board it's
     // about; null when it's about several.
     subject: (count: number, board: string | null) => `${newDishCount(count)} ${board ? `in ${board}` : 'auf deinen Boards'}`,
     // With no new Dishes, the Comments and Votes instead (#351).
     talkSubject: (comments: number, votes: number, board: string | null) => `${talkCounts(comments, votes).join(' und ')} ${board ? `in ${board}` : 'auf deinen Boards'}`,
+    // With nothing new, the Planned Dishes of today and tomorrow (#490).
+    plannedSubject: (count: number, board: string | null) => `${dishCount(count)} geplant ${board ? `in ${board}` : 'auf deinen Boards'}`,
     // The inbox's preview line: who added them, in the order the email
     // lists them.
     preheader: (names: string[]) => `Von ${someNames(names)}. Schau mal rein!`,
     // `name`: the recipient's Username, null before they picked one.
     greeting: (name: string | null) => name ? `Hallo ${name}!` : 'Hallo!',
+    // What it's about: news, news and a plan, or only a plan.
     intro: 'Das ist seit gestern auf deinen Boards dazugekommen:',
+    introBoth: 'Das ist seit gestern auf deinen Boards dazugekommen, und das steht an:',
+    introPlanned: 'Das steht auf deinen Boards an:',
     addedBy: (name: string) => `von ${name}`,
     openBoard: 'Board öffnen',
     // A Board's Comments and Votes since the last one, after its new Dishes
@@ -1099,7 +1182,11 @@ export const de = {
     history: 'Im Verlauf',
     comment: (name: string, dish: string, text: string) => `${name} zu ${dish}: „${text}“`,
     voted,
-    why: 'Einmal am Abend, nur wenn’s was Neues gibt: So hast du’s in malkochen eingestellt.',
+    // A Board's Planned Dishes of today and tomorrow (#490), after its news.
+    // `dish` may be a link.
+    planned: 'Heute und morgen geplant',
+    plannedFor: (tomorrow: boolean, dish: string) => `${tomorrow ? 'Morgen' : 'Heute'}: ${dish}`,
+    why: 'Einmal am Abend, nur wenn’s was Neues gibt oder etwas geplant ist: So hast du’s in malkochen eingestellt.',
     // Then the link to your settings, where you switch it off.
     noMore: 'Keine Lust mehr?',
     turnOff: 'Hier ausschalten',
@@ -1124,7 +1211,7 @@ export const de = {
     // From an ISO time.
     askedLine: (at: string) => `Deine Anfrage vom ${dayInFull(new Date(at))} ist angekommen. Mehr musst du nicht tun.`,
     on: 'Eingeschaltet',
-    onLine: 'Der Rezeptfinder ist für dich eingeschaltet. Wenn er ein Rezept sucht, gehen die Caption und der Text der verlinkten Seite an Anthropic.',
+    onLine: 'Der Rezeptfinder ist für dich eingeschaltet. Wenn er ein Rezept sucht, gehen die Caption und das Rezept oder der Text der Seite an Anthropic. Du bekommst es in deiner Sprache.',
     privacyLink: 'Mehr dazu im Datenschutz',
     askFailed: 'Das hat nicht geklappt. Versuch es gleich noch mal.',
     admin: {
@@ -1415,6 +1502,8 @@ export const de = {
       digest_sent: 'Tägliche E-Mail gesendet',
       prompt_shown: 'Hinweis gezeigt',
       prompt_answered: 'Hinweis beantwortet',
+      dish_reminder_shown: '„Lange nicht gekocht“ gezeigt',
+      dish_reminder_closed: '„Lange nicht gekocht“ geschlossen',
       dish_link_opened: 'Gericht-Link geöffnet',
     } satisfies Record<EventKind, string>,
   },

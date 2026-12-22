@@ -142,12 +142,19 @@ export interface UnsentDeps {
 export function createUnsentChanges({ store, transport, userId }: UnsentDeps) {
   const changes = ref<UnsentChange[]>([])
   const count = computed(() => changes.value.length)
+  // The ids the device was last told to keep. A change is on screen, and may
+  // be sent, at once; until its write to the device has ended, closing the
+  // app loses it, so it isn't counted for the Member yet (`keptCount`).
+  const keptIds = shallowRef(new Set<string>())
+  const keptCount = computed(() => changes.value.filter(c => keptIds.value.has(c.id)).length)
 
   // Saves go one after the other, each writing the list as it is by then,
   // and none before what the device had has been loaded.
   const loaded = store.unsent.load(userId).catch((): UnsentChange[] => []).then((kept) => {
     // Anything added meanwhile comes after what was kept.
-    if (kept.length) changes.value = [...kept, ...changes.value]
+    if (!kept.length) return
+    changes.value = [...kept, ...changes.value]
+    keptIds.value = new Set(kept.map(c => c.id))
   })
   let saving: Promise<void> = Promise.resolve()
   // Closed (signed out, account deleted): nothing is written or sent any more.
@@ -162,7 +169,12 @@ export function createUnsentChanges({ store, transport, userId }: UnsentDeps) {
   }
   function persist() {
     saving = saving.then(() => loaded).then(async () => {
-      if (await stillMine()) await store.unsent.save(userId, plainCopy(changes.value))
+      if (!await stillMine()) return
+      const saved = plainCopy(changes.value)
+      // Where the device can't keep anything, this ends without an error: the
+      // change counts then too, as it is sent while the app stays open.
+      await store.unsent.save(userId, saved)
+      keptIds.value = new Set(saved.map(c => c.id))
     }).catch(() => {})
   }
 
@@ -405,7 +417,10 @@ export function createUnsentChanges({ store, transport, userId }: UnsentDeps) {
 
   return {
     changes: computed(() => changes.value as readonly UnsentChange[]),
+    // How many there are, stored or not: what sending goes by.
     count,
+    // How many the device has stored: what the Member is told.
+    keptCount,
     // Loaded from the device.
     ready: loaded,
     // The user signed out or deleted the account: what was still to be sent

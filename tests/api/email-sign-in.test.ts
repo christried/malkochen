@@ -214,11 +214,11 @@ describe('the sign-in gate', () => {
 
 describe('the email', () => {
   test("carries the code and a link to the sign-in page with it, in the browser's language", async () => {
-    await askForCode(visitor(), NIGHTINGALE, { 'accept-language': 'it-IT,it;q=0.9' })
+    await askForCode(visitor(), NIGHTINGALE, { 'accept-language': 'en-GB,en;q=0.9' })
 
     const [email] = resend.sent
     const code = codeSentTo(NIGHTINGALE)
-    expect(email!.subject).toBe(`${code} è il tuo codice per malkochen`)
+    expect(email!.subject).toBe(`${code} is your malkochen code`)
     expect(email!.text).toContain(`${inject('apiBaseUrl')}/login?email=nightingale%40example.com&code=${code}`)
   })
 })

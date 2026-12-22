@@ -5,7 +5,8 @@
 // (the start, a Board or a Dish, the share target) gets the app shell: a
 // page that boots the app in the browser alone (/app-shell, rendered without
 // the server), which then shows what the device kept (the Boards in
-// IndexedDB). Nothing else is kept as a page: a page rendered by the server
+// IndexedDB). It is kept only once every file of its build that opens them is
+// (keepShell). Nothing else is kept as a page: a page rendered by the server
 // carries its data, which would be stale next to what the device keeps. Any
 // other address, and an app address while the shell isn't there yet, gets
 // offline.html instead of the browser's own error, and that page tells apart
@@ -21,7 +22,7 @@
 // in the device store (app/board/device-store.ts), and this worker never
 // sees what is in them.
 // Bump VERSION when offline.html, the shell or what is precached changes.
-const VERSION = 'offline-v14'
+const VERSION = 'offline-v15'
 // Built files, and images. Their names stay across versions: what they hold
 // is fetched by its own name or hash. The app deletes IMAGES itself when the
 // user signs out (app/plugins/device.client.ts).
@@ -43,9 +44,9 @@ const OFFLINE_FONTS = ['figtree', 'petrona'].flatMap(font => ['latin', 'latin-ex
 // a Dish without its image shows.
 const PLACEHOLDERS = ['pasta', 'ramen', 'bowl', 'breakfast', 'burger', 'tacos', 'wok', 'bread', 'cake', 'dumplings', 'smoothie', 'eintopf']
   .flatMap(name => ['light', 'dark'].map(theme => `/placeholders/${name}-${theme}.svg`))
-// The fallback page needs all of these to install; the rest is best effort.
+// The fallback page needs all of these to install; the Placeholder Images are
+// best effort.
 const PRECACHED = [FALLBACK_PAGE, ...OFFLINE_CLIP, ...OFFLINE_FONTS]
-const BEST_EFFORT = [SHELL, ...PLACEHOLDERS]
 // Files from public/ the app shows (the drawings, icons): kept as seen.
 const STATIC_PREFIXES = ['/placeholders/', '/clips/', '/illustrations/', '/icons/', '/fonts/', '/snackbert/']
 
@@ -54,7 +55,7 @@ self.addEventListener('install', (event) => {
     caches.open(VERSION)
       .then(async (cache) => {
         await cache.addAll(PRECACHED)
-        await Promise.all(BEST_EFFORT.map(path => cache.add(path).catch(() => {})))
+        await Promise.all(PLACEHOLDERS.map(path => cache.add(path).catch(() => {})))
       })
       .then(() => self.skipWaiting()),
   )
@@ -63,14 +64,51 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   const current = [VERSION, ASSETS, IMAGES]
   event.waitUntil(
-    caches.keys()
+    takeShellAlong()
+      .then(() => caches.keys())
       .then(keys => Promise.all(keys.filter(key => !current.includes(key)).map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   )
 })
 
+// The app shell the version before kept: its files stay (ASSETS), so it still
+// opens until a page of the app has loaded and brought its own.
+async function takeShellAlong() {
+  try {
+    const cache = await caches.open(VERSION)
+    if (await cache.match(SHELL)) return
+    const shell = await kept(SHELL)
+    if (shell) await cache.put(SHELL, shell)
+  }
+  catch {
+    // Best effort: the next page that loads keeps it.
+  }
+}
+
+// What is kept for a request, from any cache or only the named one; undefined
+// if nothing is. By its address alone: the browser's request for the same
+// file may carry other headers than the one it was kept for (Vary).
+//
+// Everything this worker answers with from a cache is read here, whole, first.
+// A cache's own response is still to be read from the device, and one passed
+// on as it is can break off in the middle: Chromium drops the reading when it
+// collects the worker's garbage. The page then lacks a file or two of the
+// app's code, though all of them are kept, and doesn't open (#525).
+async function kept(request, cacheName) {
+  try {
+    const hit = await caches.match(request, { ignoreVary: true, cacheName })
+    // An opaque one (an image whose site refuses CORS) can't be read.
+    if (!hit || hit.type === 'opaque') return hit
+    return new Response(await hit.blob(), hit)
+  }
+  catch {
+    // Can't be read any more: as good as not there.
+    return undefined
+  }
+}
+
 async function fallback(pathname) {
-  return (await caches.match(pathname)) ?? Response.error()
+  return (await kept(pathname)) ?? Response.error()
 }
 
 // Vercel's own error pages (the function crashed or timed out, the platform
@@ -78,8 +116,8 @@ async function fallback(pathname) {
 // shows itself.
 const isPlatformError = response => response.status >= 500 && response.headers.has('x-vercel-error')
 
-// The app's own addresses, which the shell can open: the start, a Board, a
-// Dish (also by its old address), the share target. Not the Board's
+// The app's own addresses, which the shell can open: the start, a Board, its
+// Recap, a Dish (also by its old address), the share target. Not the Board's
 // settings: they need malkochen.
 function isAppPath(pathname) {
   if (pathname === '/' || pathname === '/share') return true
@@ -94,34 +132,46 @@ function isAppPath(pathname) {
 // the Offline page.
 async function unavailable(pathname) {
   if (isAppPath(pathname)) {
-    const shell = await caches.match(SHELL)
+    const shell = await kept(SHELL)
     if (shell) return shell
   }
   return fallback(FALLBACK_PAGE)
 }
 
-// The shell is kept fresh with every page that loads, at most every few
-// minutes, so it matches the build the app's files come from.
-let shellKeptAt = 0
-async function keepShell() {
-  if (Date.now() - shellKeptAt < 5 * 60_000) return
-  shellKeptAt = Date.now()
-  try {
-    const cache = await caches.open(VERSION)
-    await cache.add(SHELL)
+// A page of the app has loaded, and says which build it is of and what it is
+// built from (app/plugins/service-worker.client.ts): the files it loaded, and
+// of those the ones it did as stylesheets. The app shell of that build is kept
+// now, in place of the one before, once all of them are kept too: a shell that
+// came without its files, as the connection broke off or a new build went live
+// in between, would open to nothing (#525).
+async function keepShell({ build, files, stylesheets }) {
+  const keys = [...files.map(url => keyOf(url, false)), ...stylesheets.map(url => keyOf(url, true))]
+  const haveAll = await Promise.all([
+    ...files.map(url => ensureBuilt(url, false)),
+    ...stylesheets.map(url => ensureBuilt(url, true)),
+  ])
+  if (haveAll.every(Boolean)) {
+    try {
+      const shell = await fetch(SHELL)
+      const ofThisBuild = shell.ok && (await shell.clone().text()).includes(build)
+      if (ofThisBuild) await (await caches.open(VERSION)).put(SHELL, shell)
+    }
+    catch {
+      // The one before stays.
+    }
   }
-  catch {
-    shellKeptAt = 0
-  }
+  await trim(await caches.open(ASSETS), ASSET_LIMIT, new Set(keys))
 }
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'keep-shell') event.waitUntil(keepShell(event.data))
+})
 
 async function navigation(event) {
   const { pathname } = new URL(event.request.url)
   try {
     const response = await fetch(event.request)
-    if (isPlatformError(response)) return unavailable(pathname)
-    if (response.ok && isAppPath(pathname)) event.waitUntil(keepShell())
-    return response
+    return isPlatformError(response) ? unavailable(pathname) : response
   }
   catch {
     return unavailable(pathname)
@@ -129,33 +179,33 @@ async function navigation(event) {
 }
 
 // Drops the oldest entries (a cache lists them in the order they were put)
-// until `limit` are left.
-async function trim(cache, limit) {
+// until `limit` are left, passing over those still needed. Listing a cache
+// takes longer the more is in it, so the built files, which come by the dozen,
+// are trimmed once per page (keepShell), not after each.
+async function trim(cache, limit, needed = new Set()) {
   const keys = await cache.keys()
-  for (const key of keys.slice(0, Math.max(0, keys.length - limit))) await cache.delete(key)
+  const spare = keys.filter(key => !needed.has(key.url))
+  for (const key of spare.slice(0, Math.max(0, keys.length - limit))) await cache.delete(key)
 }
 
-async function keep(cacheName, request, response, limit) {
+// Best effort: false when the device is full, or the response can't be kept.
+async function keep(cacheName, request, response, limit = null) {
   try {
     const cache = await caches.open(cacheName)
     await cache.put(request, response)
-    await trim(cache, limit)
+    if (limit !== null) await trim(cache, limit)
+    return true
   }
   catch {
-    // Full, or a response that can't be kept: best effort.
+    return false
   }
 }
 
-// Kept files are found by their address alone: the browser's request for the
-// same file may carry other headers than the one they were kept for (Vary).
-const MATCH = { ignoreVary: true }
-
-// What a kept file is found by: its address, and for a stylesheet that too,
-// as a development server answers the same address with the stylesheet to a
-// <link> and with a script that adds it to a page that imports it.
-function keyOf(request) {
-  if (request.destination !== 'style') return request
-  return new Request(request.url + (request.url.includes('?') ? '&' : '?') + '__sw=style')
+// What a built file is kept under: its address, and for a stylesheet that it
+// is one, as a development server answers the same address with the stylesheet
+// to a <link> and with a script that adds it to a page that imports it.
+function keyOf(url, isStylesheet) {
+  return isStylesheet ? `${url}${url.includes('?') ? '&' : '?'}__sw=style` : url
 }
 
 // The names of built files carry a hash of their content: a hit is current.
@@ -166,19 +216,32 @@ const isImmutable = url => url.pathname.startsWith('/_nuxt/fonts/') || (url.path
 // network first (a development server's modules change under the same
 // name). Kept as they are fetched.
 async function built(request, url) {
-  const cache = await caches.open(ASSETS)
-  const key = keyOf(request)
+  const key = keyOf(request.url, request.destination === 'style')
   if (isImmutable(url)) {
-    const hit = await cache.match(key, MATCH)
+    const hit = await kept(key, ASSETS)
     if (hit) return hit
   }
   try {
     const response = await fetch(request)
-    if (response.ok) await keep(ASSETS, key, response.clone(), ASSET_LIMIT)
+    if (response.ok) await keep(ASSETS, key, response.clone())
     return response
   }
   catch {
-    return (await cache.match(key, MATCH)) ?? Response.error()
+    return (await kept(key, ASSETS)) ?? Response.error()
+  }
+}
+
+// Whether a built file is kept, fetched now if it wasn't: a first visit loads
+// its page before this worker is there to keep anything.
+async function ensureBuilt(url, isStylesheet) {
+  const key = keyOf(url, isStylesheet)
+  try {
+    if (await (await caches.open(ASSETS)).match(key, { ignoreVary: true })) return true
+    const response = await fetch(url, isStylesheet ? { headers: { accept: 'text/css' } } : undefined)
+    return response.ok && await keep(ASSETS, key, response)
+  }
+  catch {
+    return false
   }
 }
 
@@ -187,11 +250,11 @@ async function built(request, url) {
 async function shown(request, url) {
   try {
     const response = await fetch(request)
-    if (response.ok) await keep(ASSETS, request, response.clone(), ASSET_LIMIT)
+    if (response.ok) await keep(ASSETS, request, response.clone())
     return response
   }
   catch {
-    return (await caches.match(request, MATCH)) ?? fallback(url.pathname)
+    return (await kept(request)) ?? fallback(url.pathname)
   }
 }
 
@@ -204,8 +267,7 @@ const isBlobStore = url => url.protocol === 'https:' && url.hostname.endsWith('.
 // refused, the image is asked as the page asked, and kept opaque. One that
 // can't be had is an error, which the card answers with its Placeholder Image.
 async function image(request, url) {
-  const cache = await caches.open(IMAGES)
-  const hit = await cache.match(request, MATCH)
+  const hit = await kept(request, IMAGES)
   if (hit) return hit
   try {
     const response = url.origin === self.location.origin
@@ -240,6 +302,9 @@ self.addEventListener('fetch', (event) => {
   const { pathname } = url
   // Never the API: Boards come from malkochen, or from the device store.
   if (pathname.startsWith('/api/')) return
+  // Nor Nuxt's question whether a newer build is out: it asks under a new
+  // address every hour, and an old answer is worth nothing.
+  if (pathname === '/_nuxt/builds/latest.json') return
   if (pathname.startsWith('/_nuxt/') || pathname.startsWith('/_fonts/')) {
     event.respondWith(built(request, url))
     return

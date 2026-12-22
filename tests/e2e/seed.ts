@@ -6,9 +6,12 @@ import pg from 'pg'
 import type { Placeholder } from '../../shared/placeholders'
 import { png } from './source-lookup-stub'
 
-// The Board the signed-in user lands on: the one used last.
+// The Board the signed-in user lands on: the one used last. Often the first
+// request since the sign-in: the server closes a connection idle for 5 seconds,
+// and one it closes just as this is sent answers ECONNRESET, so it is sent once
+// more then.
 export async function landingBoardId(page: Page): Promise<string> {
-  const { boardId } = await (await page.request.get('/api/boards/landing')).json() as { boardId: string }
+  const { boardId } = await (await page.request.get('/api/boards/landing', { maxRetries: 1 })).json() as { boardId: string }
   return boardId
 }
 
@@ -72,16 +75,31 @@ export async function seedOldInviteToken(boardId: string): Promise<string> {
   return token
 }
 
+// Forgets who sent Feedback in the last hour: everyone in the browser tests
+// sends from one address, which may send only 5 an hour (FEEDBACK_LIMITS).
+export async function forgetSentFeedback() {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
+  await client.connect()
+  try {
+    await client.query('delete from feedback_send')
+  }
+  finally {
+    await client.end()
+  }
+}
+
 // Puts the signed-in user's landing Board back as a new Board starts: named
 // "Meine Küche" 🍲, with the default Columns and no Dishes. For files whose
 // tests each need that start, whatever the test before them left.
 export async function resetBoard(page: Page) {
   const boardId = await landingBoardId(page)
+  // Renamed as the app does it: its Address goes back with its name.
+  const renamed = await page.request.patch(`/api/boards/${boardId}`, { data: { name: 'Meine Küche', emoji: '🍲' } })
+  if (!renamed.ok()) throw new Error(`resetBoard: ${renamed.status()} ${await renamed.text()}`)
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
   await client.connect()
   try {
     await client.query('begin')
-    await client.query(`update board set name = 'Meine Küche', emoji = '🍲' where id = $1`, [boardId])
     await replaceColumns(client, boardId, [
       { name: 'Ideen', subtitle: 'Worauf hast du Lust?' },
       { name: 'Diese Woche', subtitle: 'Das steht an.' },

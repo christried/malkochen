@@ -37,7 +37,7 @@ describe('the email', () => {
       expect(part).toContain('https://malkochen.example/b/kochclub/linsensuppe-ab12')
       expect(part).toContain('https://malkochen.example/b/sonntag')
       // Why it came, and where to switch it off again.
-      expect(part).toContain('Einmal am Abend, nur wenn’s was Neues gibt: So hast du’s in malkochen eingestellt.')
+      expect(part).toContain('Einmal am Abend, nur wenn’s was Neues gibt oder etwas geplant ist: So hast du’s in malkochen eingestellt.')
       expect(part).toContain('Keine Lust mehr?')
       expect(part).toContain('Hier ausschalten')
       expect(part).toContain('https://malkochen.example/settings')
@@ -81,6 +81,74 @@ describe('the email', () => {
     expect(email.html).toContain('von Gr&lt;ace&gt;')
     // The text part shows them as typed.
     expect(email.text).toContain('<img src=x onerror=alert(1)> & "Dal"')
+  })
+})
+
+// #490: a Board's Planned Dishes of today and tomorrow, at the end of its news.
+describe('what is planned', () => {
+  const LINSEN = { title: 'Linsensuppe', code: 'ab12' }
+  const DAL = { title: 'Dal', code: 'cd34' }
+
+  test('after a Board\'s news, its Planned Dishes of today and tomorrow, each linked', () => {
+    const email = digestEmail(ADA, [{
+      board: KOCHCLUB,
+      dishes: [{ title: 'Ramen', code: 'gh78', addedBy: 'Grace' }],
+      planned: [{ ...LINSEN, tomorrow: false }, { ...DAL, tomorrow: true }],
+    }], ORIGIN)
+
+    // The new Dish leads the subject; the plan comes along.
+    expect(email.subject).toBe('1 neues Gericht in 🍜 Kochclub')
+    expect(email.html).toContain('Von Grace. Schau mal rein!')
+    for (const part of [email.text, email.html]) {
+      expect(part).toContain('Das ist seit gestern auf deinen Boards dazugekommen, und das steht an:')
+      expect(part.indexOf('Heute und morgen geplant')).toBeGreaterThan(part.indexOf('von Grace'))
+      expect(part).toContain('https://malkochen.example/b/kochclub/linsensuppe-ab12')
+      expect(part).toContain('https://malkochen.example/b/kochclub/dal-cd34')
+    }
+    expect(email.text).toContain('Heute: Linsensuppe')
+    expect(email.text).toContain('Morgen: Dal')
+    expect(email.html).toMatch(/Heute: <a [^>]*>Linsensuppe<\/a>/)
+    expect(email.html).toMatch(/Morgen: <a [^>]*>Dal<\/a>/)
+  })
+
+  test('with nothing new, the plan alone: counted in the subject, and named in the inbox\'s preview line', () => {
+    const one = digestEmail(ADA, [{ board: KOCHCLUB, dishes: [], planned: [{ ...DAL, tomorrow: true }] }], ORIGIN)
+    expect(one.subject).toBe('1 Gericht geplant in 🍜 Kochclub')
+    expect(one.html).toContain('Heute und morgen geplant: Dal')
+    for (const part of [one.text, one.html]) {
+      expect(part).toContain('Das steht auf deinen Boards an:')
+      expect(part).toContain('Morgen: ')
+      expect(part).not.toContain('Heute: ')
+      expect(part).not.toContain('dazugekommen')
+    }
+
+    const two = digestEmail(ADA, [
+      { board: KOCHCLUB, dishes: [], planned: [{ ...LINSEN, tomorrow: false }] },
+      { board: SONNTAG, dishes: [], planned: [{ ...DAL, tomorrow: false }] },
+    ], ORIGIN)
+    expect(two.subject).toBe('2 Gerichte geplant auf deinen Boards')
+    expect(two.html).toContain('Heute und morgen geplant: Linsensuppe, Dal')
+  })
+
+  test('without a plan nothing is said of one', () => {
+    const email = digestEmail(ADA, [{ board: KOCHCLUB, dishes: [{ ...DAL, addedBy: 'Grace' }] }], ORIGIN)
+    for (const part of [email.text, email.html]) expect(part).not.toContain('Heute und morgen')
+  })
+
+  test('a planned Dish\'s title is escaped in the HTML', () => {
+    const email = digestEmail(ADA, [{ board: KOCHCLUB, dishes: [], planned: [{ title: '<b>Dal</b>', code: 'cd34', tomorrow: false }] }], ORIGIN)
+    expect(email.html).not.toContain('<b>Dal')
+    expect(email.html).toContain('&lt;b&gt;Dal&lt;/b&gt;')
+    expect(email.text).toContain('Heute: <b>Dal</b>')
+  })
+
+  test.each([
+    ['en', '2 dishes planned in 🍜 Kochclub', 'Here’s what’s coming up on your boards:', 'Planned for today and tomorrow', 'Today: ', 'Tomorrow: '],
+    ['it', '2 piatti in programma in 🍜 Kochclub', 'Ecco cosa c’è in programma sulle tue bacheche:', 'In programma oggi e domani', 'Oggi: ', 'Domani: '],
+  ] as const)('in %s', (language, subject, ...texts) => {
+    const email = digestEmail({ ...ADA, language }, [{ board: KOCHCLUB, dishes: [], planned: [{ ...LINSEN, tomorrow: false }, { ...DAL, tomorrow: true }] }], ORIGIN)
+    expect(email.subject).toBe(subject)
+    for (const part of [email.text, email.html]) for (const text of texts) expect(part).toContain(text)
   })
 })
 

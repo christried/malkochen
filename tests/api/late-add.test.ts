@@ -123,7 +123,6 @@ test.each([
 test.each([
   ['German', undefined, 'TikTok von @mara.kocht', 'TikTok-Video'],
   ['English', 'en', 'TikTok by @mara.kocht', 'TikTok video'],
-  ['Italian', 'it', 'TikTok di @mara.kocht', 'Video TikTok'],
 ])('a Source with no title is titled after its platform and Creator in the adder\'s language (%s)', async (_, language, withCreator, without) => {
   const caller = await signIn(owner)
   const speaker = language ? speaking(caller, language) : caller

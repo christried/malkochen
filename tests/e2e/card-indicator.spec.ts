@@ -21,6 +21,9 @@ const TIKTOK = 'https://www.tiktok.com/@scout2015/video/6718335390845095173'
 test.beforeAll(() => removeUsers(YALOW, WIDNALL))
 
 test('another Member\'s Comment marks the card; opening the Dish clears it', async ({ page, browser }) => {
+  // Two sign-ins, and the first page of the file: on a busy machine more than
+  // the default 30s.
+  test.slow()
   await fastPolls(page)
   await signIn(page, YALOW)
   await gotoHydrated(page, '/')

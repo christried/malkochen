@@ -1,11 +1,12 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { ANTHROPIC_PORT } from './anthropic-port'
 
-// A stand-in for Anthropic's Messages API (#501, #502), for the tests of the
-// Recipe Finder reading a Caption and a page: the test server asks it (POST /v1/messages), with
+// A stand-in for Anthropic's Messages API (#501, #502, #535), for the tests of the
+// Recipe Finder reading a Caption and a page, and translating recipe data: the test server asks it (POST /v1/messages), with
 // ANTHROPIC_BASE_URL pointed here (test-auth-env.ts). It keeps every request,
 // and can be told how to answer from now on. Never Anthropic itself. Without
-// being told, it answers that the text holds no recipe.
+// being told, it answers that the text holds no recipe, and that a recipe to
+// translate is in the language already.
 
 // The lines of a recipe, as the model answers them, and the link it names
 // (#502; none without one: the empty string, as the model answers).
@@ -31,24 +32,29 @@ export interface AnthropicRequest {
 // an HTTP status, answered with Anthropic's error body.
 export type AnthropicAnswer = AnthropicRecipe | 'empty' | 'refusal' | 'malformed' | 'dropped' | number
 
-// What the model is asked to read: a Caption (the user message holds it
-// between <caption> tags) or the text of a page (between <page> tags).
-export type AnthropicAsked = 'caption' | 'page'
+// What the model is asked for: to read a Caption (the user message holds it
+// between <caption> tags) or the text of a page (between <page> tags), or to
+// translate a recipe (between <recipe> tags).
+export type AnthropicAsked = 'caption' | 'page' | 'recipe'
 
-// A Caption and a page answered differently, for a search that asks for both.
-export type AnthropicAnswers = Record<AnthropicAsked, AnthropicAnswer>
+// A Caption and a page answered differently, for a search that asks for both;
+// and how a recipe is translated ('empty' or left out: it is in the language
+// already).
+export type AnthropicAnswers = Record<'caption' | 'page', AnthropicAnswer> & { recipe?: AnthropicAnswer }
 
-// What a request asks to read, by its user message.
-export function askedToRead(request: AnthropicRequest): AnthropicAsked {
+// What a request asks for, by its user message.
+export function askedFor(request: AnthropicRequest): AnthropicAsked {
   const messages = request.body.messages as { content?: unknown }[] | undefined
-  return typeof messages?.[0]?.content === 'string' && messages[0].content.startsWith('<page>') ? 'page' : 'caption'
+  const content = messages?.[0]?.content
+  const asked = typeof content === 'string' ? /^<(page|recipe)>/.exec(content)?.[1] : undefined
+  return (asked as AnthropicAsked | undefined) ?? 'caption'
 }
 
 export interface AnthropicService {
   // Every request, oldest first, whatever it was answered.
   requests: AnthropicRequest[]
-  // From now on, every request is answered like this, or by what it asks to
-  // read.
+  // From now on, every request is answered like this, or by what it asks for.
+  // One recipe for every request is what a text says, not a translation.
   answer: (next: AnthropicAnswer | AnthropicAnswers) => void
   // From now on, every request waits this long (ms) before it is answered,
   // for the browser tests that look at a search while it runs. Cleared by
@@ -76,9 +82,13 @@ export async function startAnthropicService(): Promise<AnthropicService> {
   let told: AnthropicAnswer | AnthropicAnswers = 'empty'
   let slowness = 0
 
-  // How a request is answered: as it is told, or as it is told for what the request asks to read.
-  const answeredWith = (request: AnthropicRequest): AnthropicAnswer =>
-    typeof told === 'object' && 'caption' in told ? told[askedToRead(request)] : told
+  // How a request is answered: as it is told, or as it is told for what the request asks for.
+  const answeredWith = (request: AnthropicRequest): AnthropicAnswer => {
+    const asked = askedFor(request)
+    if (typeof told !== 'object') return told
+    if ('caption' in told) return told[asked] ?? 'empty'
+    return asked === 'recipe' ? 'empty' : told
+  }
 
   const respond = (req: IncomingMessage, res: ServerResponse, raw: Buffer) => {
     let body: Record<string, unknown> = {}
@@ -107,7 +117,8 @@ export async function startAnthropicService(): Promise<AnthropicService> {
     if (req.method !== 'POST' || req.url !== '/v1/messages') return send(404, { type: 'error', error: { type: 'not_found_error', message: 'test' } })
     if (answering === 'refusal') return send(200, message(body.model, [], 'refusal'))
     if (answering === 'malformed') return send(200, message(body.model, [{ type: 'text', text: 'Hier ist das Rezept: [Linsen' }], 'end_turn'))
-    const recipe = answering === 'empty' ? { ingredients: [], steps: [], link: '' } : { link: '', ...answering }
+    const lines = answering === 'empty' ? { ingredients: [], steps: [] } : answering
+    const recipe = askedFor(request) === 'recipe' ? { sameLanguage: answering === 'empty', ...lines } : { link: '', ...lines }
     send(200, message(body.model, [{ type: 'text', text: JSON.stringify(recipe) }], 'end_turn'))
   }
 

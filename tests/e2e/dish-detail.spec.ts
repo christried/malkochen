@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { ALLOWLISTED } from '../support/test-auth-env'
+import { atRest } from './at-rest'
 import { signIn } from './auth'
 import { cardAtRest, column } from './board'
 import { expectCardShape } from './card-shape'
@@ -27,9 +28,11 @@ async function openDetail(page: Page, title: string) {
   return detail
 }
 
-// Where the detail sits once it has finished moving in, in whole pixels.
+// Where the detail sits once it has finished moving in, in whole pixels. Its
+// contents move too, and for longer than itself: after the morph they rise, and
+// its buttons pop in last.
 async function settledBox(detail: Locator) {
-  await detail.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
+  await atRest(detail)
   const box = await detail.boundingBox()
   return box && Object.fromEntries(Object.entries(box).map(([k, v]) => [k, Math.round(v)]))
 }
@@ -297,13 +300,20 @@ test('the read-only Dish morphs into its fields one after another, and back', as
   await gotoHydrated(page, '/')
   const detail = await openDetail(page, 'Pfeiltasten')
 
+  await settledBox(detail)
+
+  // Slowed, so the first field is still on its way when the test looks.
+  let normalSpeed = await slowAnimations(page)
   await detail.getByRole('button', { name: 'Bearbeiten' }).click()
   await expectFieldsMorphing(detail)
+  await normalSpeed()
   await expect(detail.getByLabel('Titel')).toBeFocused()
 
   // Leaving reverses it: the fields morph back into the read-only Dish.
+  normalSpeed = await slowAnimations(page)
   await page.keyboard.press('Escape')
   await expectFieldsMorphing(detail)
+  await normalSpeed()
   await expect(detail.getByRole('button', { name: 'Bearbeiten' })).toBeFocused()
 })
 
@@ -313,10 +323,8 @@ test('leaving edit mode scrolled down, the title starts where its field was', as
   await gotoHydrated(page, '/')
   const detail = await openDetail(page, 'Pfeiltasten')
   await detail.getByRole('button', { name: 'Bearbeiten' }).click()
-  // Once edit mode has settled. The picker's Placeholder loop never finishes.
-  await detail.evaluate(el => Promise.all(el.getAnimations({ subtree: true })
-    .filter(a => a.effect?.getTiming().iterations !== Infinity)
-    .map(a => a.finished)))
+  // Once edit mode has settled.
+  await atRest(detail)
   await detail.evaluate(el => el.scrollTo(0, el.scrollHeight))
   expect(await detail.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
   const title = detail.locator('[data-morph-field="title"]')
@@ -658,6 +666,8 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(await backgroundOf(button)).toBe(await token(page, 'surface-muted'))
         await expect(button.locator('svg')).toHaveCount(1)
       }
+      // Each label on one line, also with "Einplanen" beside them at 360px.
+      expect(shareBox.height).toBeLessThan(50)
 
       // The order, as it is read: place, title, Creator, Caption, actions,
       // share row, Verlauf, then the Dish's other buttons.
@@ -733,6 +743,8 @@ test('with a long Board name the chips wrap, and nothing is cut at 360px', async
   expect((await page.request.patch(`/api/boards/${await landingBoardId(page)}`, { data: { name } })).status()).toBe(200)
   await gotoHydrated(page, '/')
   const detail = await openDetail(page, 'Reihe light 360')
+
+  await settledBox(detail)
 
   const chips = detail.locator('[data-detail-chips] > *')
   await expect(chips).toHaveCount(2)

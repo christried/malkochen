@@ -31,70 +31,115 @@ async function rest(page: Page) {
   ]))
 }
 
-// How a control looks: what a hover reaction can change, of itself, what it
-// holds, and what it sits in (a card lifts with its list item). Loops that
-// never end (the add button breathing) are held still, so only the mouse
-// changes anything.
-function looks(control: Locator) {
+interface Control { index: number, name: string, cursor: string, disabled: boolean }
+
+// How every control in `controls` looks with the mouse away, kept in the page
+// for `reactsToMouse`. Looks are what a hover reaction can change, of the control
+// itself, what it holds, and what it sits in (a card lifts with its list
+// item). Loops that never end (the add button breathing) are held still, so
+// only the mouse changes anything.
+async function keepLooks(page: Page, controls: Locator) {
+  await rest(page)
+  await controls.evaluateAll((elements) => {
+    const looks = (el: Element) => {
+      for (const animation of document.getAnimations()) {
+        if (animation.effect?.getComputedTiming().iterations === Infinity) animation.pause()
+      }
+      const of = (element: Element, pseudo?: string) => {
+        const s = getComputedStyle(element, pseudo)
+        return [s.backgroundColor, s.color, s.boxShadow, s.scale, s.translate, s.rotate, s.transform, s.opacity, s.textDecorationLine, s.outlineStyle, s.outlineColor, s.borderTopColor, s.filter].join('|')
+      }
+      const parts = [el, ...[...el.querySelectorAll('*')].slice(0, 60)].map(part => of(part))
+      if (el.parentElement) parts.push(of(el.parentElement))
+      return [...parts, of(el, '::before'), of(el, '::after')].join('\n')
+    }
+    Object.assign(window, { looks, atRest: new Map(elements.map(el => [el, looks(el)])) })
+  })
+}
+
+// The first control from `from` on that is there to be pressed, or null.
+function nextControl(controls: Locator, from: number): Promise<Control | null> {
+  return controls.evaluateAll((elements, from) => {
+    for (const [index, el] of elements.entries()) {
+      if (index < from) continue
+      const style = getComputedStyle(el)
+      const input = el.matches('label') ? el.querySelector('input') : null
+      const shown = el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !el.closest('[inert]') && style.pointerEvents !== 'none'
+      // The chosen one of a set: pressing it again changes nothing.
+      const chosen = el.matches('[aria-checked="true"], [aria-pressed="true"]') || !!input?.checked
+      if (!shown || chosen) continue
+      return {
+        index,
+        name: el.getAttribute('aria-label') || (el as HTMLElement).innerText.trim().replace(/\s+/g, ' ').slice(0, 40) || el.outerHTML.slice(0, 80),
+        cursor: style.cursor,
+        disabled: el.matches(':disabled, [aria-disabled="true"]') || !!input?.disabled,
+      }
+    }
+    return null
+  }, from)
+}
+
+// A control's middle, and whether the mouse would reach it there: it is in
+// view, and nothing lies over it.
+function middleOf(control: Locator): Promise<{ x: number, y: number, inReach: boolean }> {
   return control.evaluate((el) => {
-    for (const animation of document.getAnimations()) {
-      if (animation.effect?.getComputedTiming().iterations === Infinity) animation.pause()
+    const box = el.getBoundingClientRect()
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    return { x, y, inReach: el.contains(document.elementFromPoint(x, y)) }
+  })
+}
+
+// Whether a control looks different from how it did at rest, within 150ms of
+// the mouse coming to it.
+function reactsToMouse(control: Locator): Promise<boolean> {
+  return control.evaluate(async (el) => {
+    const { looks, atRest } = window as unknown as { looks: (el: Element) => string, atRest: Map<Element, string> }
+    const end = performance.now() + 150
+    while (looks(el) === atRest.get(el)) {
+      if (performance.now() >= end) return false
+      await new Promise(resolve => requestAnimationFrame(resolve))
     }
-    const of = (element: Element, pseudo?: string) => {
-      const s = getComputedStyle(element, pseudo)
-      return [s.backgroundColor, s.color, s.boxShadow, s.scale, s.translate, s.rotate, s.transform, s.opacity, s.textDecorationLine, s.outlineStyle, s.outlineColor, s.borderTopColor, s.filter].join('|')
-    }
-    const parts = [el, ...[...el.querySelectorAll('*')].slice(0, 60)].map(part => of(part))
-    if (el.parentElement) parts.push(of(el.parentElement))
-    return [...parts, of(el, '::before'), of(el, '::after')].join('\n')
+    return true
   })
 }
 
 // What is wrong with the controls in `root`, by their names: none, if all
-// of them look clickable (or, disabled, don't).
+// of them look clickable (or, disabled, don't). The mouse goes from one
+// control straight to the next, and their looks at rest are read all at once:
+// waiting for the mouse's traces to fade before every single control took
+// 30s for a sheet with the 35 emojis.
 async function affordanceProblems(page: Page, root: Locator): Promise<string[]> {
   const problems: string[] = []
-  // Once a sheet or the Dish detail has finished opening.
-  await rest(page)
   const controls = root.locator(CLICKABLE)
-  const count = await controls.count()
+  // Once a sheet or the Dish detail has finished opening.
+  await keepLooks(page, controls)
   let walked = 0
-  for (let i = 0; i < count; i++) {
-    const control = controls.nth(i)
-    const info = await control.evaluate((el) => {
-      const style = getComputedStyle(el)
-      const input = el.matches('label') ? el.querySelector('input') : null
-      return {
-        shown: el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !el.closest('[inert]') && style.pointerEvents !== 'none',
-        disabled: el.matches(':disabled, [aria-disabled="true"]') || !!input?.disabled,
-        // The chosen one of a set: pressing it again changes nothing.
-        chosen: el.matches('[aria-checked="true"], [aria-pressed="true"]') || !!input?.checked,
-        name: el.getAttribute('aria-label') || (el as HTMLElement).innerText.trim().replace(/\s+/g, ' ').slice(0, 40) || el.outerHTML.slice(0, 80),
-        cursor: style.cursor,
-      }
-    })
-    if (!info.shown || info.chosen) continue
+  let next: Control | null
+  for (let from = 0; (next = await nextControl(controls, from)); from = next.index + 1) {
+    const control = controls.nth(next.index)
     walked++
-    await control.scrollIntoViewIfNeeded()
-    await rest(page)
-    const before = await looks(control)
-    const box = (await control.boundingBox())!
-    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-    await page.mouse.move(at.x, at.y)
-    const reached = await control.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), at)
-    if (!reached) {
-      problems.push(`${info.name}: something covers it`)
+    let middle = await middleOf(control)
+    if (!middle.inReach) {
+      // Out of view, or under what the last control's hover brought up. The
+      // looks at rest are read again: some change as the page scrolls.
+      await control.scrollIntoViewIfNeeded()
+      await keepLooks(page, controls)
+      middle = await middleOf(control)
+    }
+    await page.mouse.move(middle.x, middle.y)
+    if (!(await middleOf(control)).inReach) {
+      problems.push(`${next.name}: something covers it`)
       continue
     }
-    await page.waitForTimeout(150)
-    const reacts = await looks(control) !== before
-    if (info.disabled) {
-      if (info.cursor === 'pointer') problems.push(`${info.name}: disabled, but shows the pointer`)
-      if (reacts) problems.push(`${info.name}: disabled, but reacts to the mouse`)
+    const reacts = await reactsToMouse(control)
+    if (next.disabled) {
+      if (next.cursor === 'pointer') problems.push(`${next.name}: disabled, but shows the pointer`)
+      if (reacts) problems.push(`${next.name}: disabled, but reacts to the mouse`)
     }
     else {
-      if (info.cursor !== 'pointer') problems.push(`${info.name}: no pointer cursor (${info.cursor})`)
-      if (!reacts) problems.push(`${info.name}: no hover reaction`)
+      if (next.cursor !== 'pointer') problems.push(`${next.name}: no pointer cursor (${next.cursor})`)
+      if (!reacts) problems.push(`${next.name}: no hover reaction`)
     }
   }
   await rest(page)
@@ -111,6 +156,9 @@ test.beforeAll(async ({ browser }) => {
   await seedDish(page, { title: 'Curry', sourceLink: TIKTOK, sourceKind: 'tiktok', addedBy: CECILIA, column: 1 })
   await seedCookings(page, 'Curry', 1)
   await page.request.post('/api/boards', { data: { name: 'Kochclub', emoji: '🍜' } })
+  // The Board loaded once here, so the first test doesn't spend its time on the
+  // dev server compiling it.
+  await gotoHydrated(page, '/')
   await page.context().close()
 })
 
@@ -192,13 +240,18 @@ test('the search and what it finds', async ({ page }) => {
   expect(await affordanceProblems(page, page.getByRole('search'))).toEqual([])
 })
 
-test('Board settings, with a disabled arrow, and its dialogs', async ({ page }) => {
+test('Board settings, with a disabled arrow', async ({ page }) => {
   await openBoard(page)
   await openBoardSettings(page)
   // One Column's row open with its buttons, the others closed.
   await openColumnRow(page, 'Ideen')
   await expect(page.getByRole('button', { name: '„Ideen“ nach oben' })).toBeDisabled()
   expect(await affordanceProblems(page, page.locator('main'))).toEqual([])
+})
+
+test('the dialogs of Board settings: where a Column’s Dishes go, and the emojis', async ({ page }) => {
+  await openBoard(page)
+  await openBoardSettings(page)
 
   // Where a Column's Dishes go when it is deleted: a row per Column.
   await openColumnRow(page, 'Diese Woche')
@@ -214,7 +267,7 @@ test('Board settings, with a disabled arrow, and its dialogs', async ({ page }) 
   expect(await affordanceProblems(page, emojis)).toEqual([])
 })
 
-test('your settings and the new Board sheet', async ({ page }) => {
+test('the new Board sheet, with its button disabled', async ({ page }) => {
   await openBoard(page)
 
   await page.getByRole('button', { name: /Board wechseln/ }).click()
@@ -222,7 +275,10 @@ test('your settings and the new Board sheet', async ({ page }) => {
   const sheet = page.getByRole('dialog', { name: 'Neues Board' })
   await expect(sheet.locator('button[type="submit"]')).toBeDisabled()
   expect(await affordanceProblems(page, sheet)).toEqual([])
+})
 
+test('your settings', async ({ page }) => {
+  await openBoard(page)
   expect(await affordanceProblems(page, await openUserSettings(page))).toEqual([])
 })
 

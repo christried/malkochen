@@ -184,6 +184,38 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   await expect(detail.locator('[data-recipe-list="ingredients"] [data-recipe-line]')).toHaveText(['Bohnen', 'Lorbeer'])
 })
 
+test('Escape right after "Weiter bearbeiten" asks again, before the browser has said the first question closed', async ({ page, browser }) => {
+  test.slow()
+  await page.setViewportSize({ width: 1024, height: 900 })
+  const { boardId, dishes } = await sharedBoard(page, browser, 'Rezeptfrage', ['Bohnentopf'])
+  expect((await page.request.patch(`/api/dishes/${dishes['Bohnentopf']}`, { data: { recipe: { ingredients: ['Bohnen'], steps: [] } } })).status()).toBe(200)
+  const detail = await openDish(page, boardId, 'Bohnentopf')
+  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  const editor = detail.locator('[data-recipe-editor]')
+  await editor.getByRole('textbox', { name: 'Zutat 1' }).fill('Kidneybohnen')
+  await editor.getByRole('button', { name: 'Abbrechen' }).click()
+  const question = page.getByRole('dialog', { name: 'Änderungen verwerfen?' })
+  await expect(question).toBeVisible()
+
+  // A dialog's `close` event comes with the next frame. Both presses within
+  // one frame, as on a busy phone; then the frames in which it comes.
+  await page.evaluate(async () => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+    const button = document.querySelector<HTMLElement>('[data-recipe-keep-editing]')!
+    const dialog = button.closest('dialog')!
+    await frame()
+    button.click()
+    while (dialog.open) await Promise.resolve()
+    document.querySelector('[data-recipe-editor]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await frame()
+    await frame()
+    await frame()
+  })
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Verwerfen' }).click()
+  await expect(editor).toBeHidden()
+})
+
 test('a line is dragged by its grip with the mouse, and moved with Alt+↑/↓ from its field', async ({ page, browser }) => {
   test.slow()
   await page.setViewportSize({ width: 1100, height: 900 })
@@ -290,9 +322,11 @@ test('a Recipe taller than two screens gets a sticky switch between its lists, w
   expect(await stepsTop()).toBeGreaterThan(90)
   await switcher.getByRole('button', { name: /^Zutaten/ }).click()
   await expect(switcher.getByRole('button', { name: /^Zutaten/ })).toHaveAttribute('aria-pressed', 'true')
-  // The jump is a smooth scroll: once it has landed, so it can't carry on over the scroll below.
+  // The jump is a smooth scroll, and until it has landed it carries on over the
+  // scroll below. Its way is up from the Steps: the list comes from far above
+  // to 12px under the switch (72px down, 46px tall), and only there has it landed.
   const ingredientsTop = () => detail.locator('[data-recipe-list="ingredients"]').evaluate(el => Math.round(el.getBoundingClientRect().top))
-  await expect.poll(ingredientsTop, { timeout: 5000 }).toBeLessThan(140)
+  await expect.poll(ingredientsTop, { timeout: 5000 }).toBe(72 + 46 + 12)
 
   // Gone with the end of the Recipe: at the bottom of the detail, the end of Schritte is far above the switch.
   await detail.evaluate((el) => { el.scrollTop = el.scrollHeight })

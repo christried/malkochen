@@ -11,6 +11,8 @@ import { expect, test } from 'vitest'
 const ORIGIN = 'https://malkochen.example'
 const BLOB = 'https://abc123.public.blob.vercel-storage.com'
 const SOURCE = readFileSync('public/sw.js', 'utf8')
+// The app shell names the build it is of, as Nuxt writes it into every page.
+const SHELL = '<script>window.__NUXT__.config={app:{buildId:"build-1"}}</script>'
 
 type Respond = (url: string, request: FakeRequest, init?: RequestInit) => Response | Promise<Response>
 
@@ -22,7 +24,25 @@ interface FakeRequest {
 }
 
 // The caches: by name, each a list of URL and response in the order put.
+//
+// What a cache answers with is a body still to be read from the device. In
+// Chromium one the worker passes on unread can be cut short, as its garbage
+// collection drops the reading (#525; offline.spec.ts has the real
+// browser do it). Here that always happens: a body not read by the time the
+// worker has answered fails.
 function fakeCaches() {
+  let turn = { answered: false }
+  const read = (stored: Response) => {
+    const mine = turn
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (mine.answered) return controller.error(new TypeError('network error'))
+        controller.enqueue(new Uint8Array(await stored.clone().arrayBuffer()))
+        controller.close()
+      },
+    }, { highWaterMark: 0 })
+    return new Response(body, stored)
+  }
   const named = new Map<string, Map<string, Response>>()
   const key = (request: FakeRequest | string) => new URL(typeof request === 'string' ? request : request.url, ORIGIN).href
   const cacheOf = (name: string) => {
@@ -33,7 +53,10 @@ function fakeCaches() {
         entries.delete(key(request))
         entries.set(key(request), response)
       },
-      match: async (request: FakeRequest | string) => entries.get(key(request))?.clone(),
+      match: async (request: FakeRequest | string) => {
+        const hit = entries.get(key(request))
+        return hit && read(hit)
+      },
       add: async (path: string) => {
         const response = await network.fetch(new URL(path, ORIGIN).href)
         if (!response.ok) throw new Error(`bad response for ${path}`)
@@ -56,13 +79,18 @@ function fakeCaches() {
       has: async (name: string) => named.has(name),
       keys: async () => [...named.keys()],
       delete: async (name: string) => named.delete(name),
-      match: async (request: FakeRequest | string) => {
-        for (const entries of named.values()) {
-          const hit = entries.get(key(request))
-          if (hit) return hit.clone()
+      match: async (request: FakeRequest | string, options: { cacheName?: string } = {}) => {
+        for (const [name, entries] of named) {
+          const hit = options.cacheName === undefined || options.cacheName === name ? entries.get(key(request)) : undefined
+          if (hit) return read(hit)
         }
         return undefined
       },
+    },
+    // The worker has answered a request: nothing holds on to its reading.
+    answered: () => {
+      turn.answered = true
+      turn = { answered: false }
     },
     urls: (name: string) => [...(named.get(name)?.keys() ?? [])].map(url => url.replace(ORIGIN, '')),
   }
@@ -109,10 +137,17 @@ function serviceWorker(respond: Respond = () => new Response('ok')) {
       waitUntil: (p: Promise<unknown>) => waits.push(p),
     })
     const response = answered ? await answered : null
+    store.answered()
     await Promise.all(waits)
     return response
   }
   const navigate = (url: string) => request(url, { mode: 'navigate' })
+  // A page has loaded, and says what of the app's files it did
+  // (service-worker.client.ts).
+  const pageLoaded = ({ build = 'build-1', files = [] as string[], stylesheets = [] as string[] } = {}) => {
+    const absolute = (path: string) => new URL(path, ORIGIN).href
+    return dispatch('message', { data: { type: 'keep-shell', build, files: files.map(absolute), stylesheets: stylesheets.map(absolute) } })
+  }
 
   return {
     store,
@@ -122,6 +157,7 @@ function serviceWorker(respond: Respond = () => new Response('ok')) {
     activate: () => dispatch('activate', {}),
     request,
     navigate,
+    pageLoaded,
     goOffline: () => {
       down = true
     },
@@ -143,53 +179,118 @@ function site(files: Record<string, string | Response> = {}): Respond {
 
 const text = async (response: Response | null) => response ? await response.text() : null
 
-async function installed(files: Record<string, string | Response> = { '/offline.html': 'OFFLINE', '/app-shell': 'SHELL' }) {
+// Installed, and a page of the app has loaded since.
+async function installed(files: Record<string, string | Response> = { '/offline.html': 'OFFLINE', '/app-shell': SHELL }) {
   const sw = serviceWorker(site(files))
   await sw.install()
   await sw.activate()
+  await sw.pageLoaded()
   return sw
 }
 
-test('installing keeps the Offline page, the app shell and the Placeholder Images', async () => {
-  const sw = await installed()
+test('installing keeps the Offline page and the Placeholder Images', async () => {
+  const sw = serviceWorker(site())
+  await sw.install()
 
-  const kept = sw.store.urls('offline-v14')
-  expect(kept).toEqual(expect.arrayContaining(['/offline.html', '/app-shell', '/clips/offline-light.svg', '/placeholders/pasta-light.svg', '/placeholders/eintopf-dark.svg']))
+  const kept = sw.store.urls('offline-v15')
+  expect(kept).toEqual(expect.arrayContaining(['/offline.html', '/clips/offline-light.svg', '/placeholders/pasta-light.svg', '/placeholders/eintopf-dark.svg']))
 })
 
 test('the Placeholder Images it keeps are those in public/placeholders', async () => {
   const sw = await installed()
 
-  const kept = sw.store.urls('offline-v14').filter(url => url.startsWith('/placeholders/')).map(url => url.replace('/placeholders/', '')).sort()
+  const kept = sw.store.urls('offline-v15').filter(url => url.startsWith('/placeholders/')).map(url => url.replace('/placeholders/', '')).sort()
   expect(kept).toEqual(readdirSync('public/placeholders').sort())
 })
 
-test('an app shell that can\'t be had does not fail the install', async () => {
-  const sw = serviceWorker(site({ '/app-shell': new Response('nope', { status: 500 }) }))
+// A kept Board opens offline with the app shell and the app's files: the shell
+// is kept only once all of them are (#525).
+test('the app shell is kept once a page has loaded, with every file of the app the page did, the missing ones fetched', async () => {
+  const sw = serviceWorker(site({ '/app-shell': SHELL, '/offline.html': 'OFFLINE', '/_nuxt/Entry123.js': 'ENTRY', '/_nuxt/Board123.js': 'BOARD', '/_nuxt/entry.Style123.css': 'CSS' }))
+  await sw.install()
+  await sw.activate()
+  await sw.request('/_nuxt/Board123.js', { destination: 'script' })
+  sw.fetched.length = 0
 
+  await sw.pageLoaded({ files: ['/_nuxt/Entry123.js', '/_nuxt/Board123.js'], stylesheets: ['/_nuxt/entry.Style123.css'] })
+
+  expect(sw.fetched.map(f => f.url.replace(ORIGIN, ''))).toEqual(['/_nuxt/Entry123.js', '/_nuxt/entry.Style123.css', '/app-shell'])
+  sw.goOffline()
+  expect(await text(await sw.navigate('/b/kochclub'))).toBe(SHELL)
+  expect(await text(await sw.request('/_nuxt/Entry123.js', { destination: 'script' }))).toBe('ENTRY')
+  expect(await text(await sw.request('/_nuxt/Board123.js', { destination: 'script' }))).toBe('BOARD')
+  expect(await text(await sw.request('/_nuxt/entry.Style123.css', { destination: 'style' }))).toBe('CSS')
+})
+
+test('a stylesheet is fetched as one, as a development server answers its address with a script otherwise', async () => {
+  const sw = serviceWorker((url, _request, init) => new Response(url.endsWith('/app-shell') ? SHELL : new Headers(init?.headers).get('accept')?.includes('text/css') ? 'CSS' : 'JS'))
   await sw.install()
 
-  expect(sw.store.urls('offline-v14')).toContain('/offline.html')
-  expect(sw.store.urls('offline-v14')).not.toContain('/app-shell')
+  await sw.pageLoaded({ files: ['/_nuxt/main.css'], stylesheets: ['/_nuxt/main.css'] })
+
+  sw.goOffline()
+  expect(await text(await sw.request('/_nuxt/main.css', { destination: 'style' }))).toBe('CSS')
+  expect(await text(await sw.request('/_nuxt/main.css', { destination: 'script' }))).toBe('JS')
+})
+
+test('with a file missing that can\'t be had, the app shell from before stays', async () => {
+  const files: Record<string, string | Response> = { '/offline.html': 'OFFLINE', '/app-shell': SHELL }
+  const sw = await installed(files)
+  files['/app-shell'] = SHELL.replace('build-1', 'build-2')
+  files['/_nuxt/Entry456.js'] = new Response('gone', { status: 404 })
+
+  await sw.pageLoaded({ build: 'build-2', files: ['/_nuxt/Entry456.js'] })
+
+  sw.goOffline()
+  expect(await text(await sw.navigate('/b/kochclub'))).toBe(SHELL)
+})
+
+test('an app shell of another build than the page\'s, whose files the page never loaded, is not kept', async () => {
+  const files = { '/offline.html': 'OFFLINE', '/app-shell': SHELL }
+  const sw = await installed(files)
+  files['/app-shell'] = SHELL.replace('build-1', 'build-2')
+
+  await sw.pageLoaded({ build: 'build-1' })
+
+  sw.goOffline()
+  expect(await text(await sw.navigate('/b/kochclub'))).toBe(SHELL)
+})
+
+test('an app shell that can\'t be had leaves the Offline page', async () => {
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': new Response('nope', { status: 500 }) })
+
+  sw.goOffline()
+
+  expect(await text(await sw.navigate('/b/kochclub'))).toBe('OFFLINE')
 })
 
 test('activating deletes the caches of older versions, and keeps the current ones', async () => {
   const sw = await installed()
   const keep = await sw.store.api.open('images-v1')
   await keep.put('/images/a.jpg', new Response('a'))
-  await (await sw.store.api.open('offline-v13')).put('/offline.html', new Response('old'))
+  await (await sw.store.api.open('offline-v14')).put('/offline.html', new Response('old'))
   await (await sw.store.api.open('something-else')).put('/x', new Response('x'))
 
   await sw.activate()
 
-  expect(await sw.store.api.keys()).toEqual(expect.arrayContaining(['offline-v14', 'images-v1']))
-  expect(await sw.store.api.keys()).not.toContain('offline-v13')
+  expect(await sw.store.api.keys()).toEqual(expect.arrayContaining(['offline-v15', 'images-v1']))
+  expect(await sw.store.api.keys()).not.toContain('offline-v14')
   expect(await sw.store.api.keys()).not.toContain('something-else')
   expect(sw.claimed.value).toBe(true)
 })
 
+test('activating takes the app shell along from the version before, as its files stay: without a connection right after, it still opens', async () => {
+  const sw = serviceWorker(site({ '/offline.html': 'OFFLINE' }))
+  await (await sw.store.api.open('offline-v14')).put('/app-shell', new Response('SHELL OF V14'))
+  await sw.install()
+  await sw.activate()
+  sw.goOffline()
+
+  expect(await text(await sw.navigate('/b/kochclub'))).toBe('SHELL OF V14')
+})
+
 test('a page is fetched from the network first', async () => {
-  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': 'SHELL', '/b/kochclub': 'FRESH' })
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': SHELL, '/b/kochclub': 'FRESH' })
 
   expect(await text(await sw.navigate('/b/kochclub'))).toBe('FRESH')
 })
@@ -198,8 +299,8 @@ test('an app address without a connection opens the app shell', async () => {
   const sw = await installed()
   sw.goOffline()
 
-  for (const path of ['/', '/b/kochclub', '/b/kochclub/linsensuppe-3f9k', '/b/9f1c/d/3b2a', '/share?url=x']) {
-    expect(await text(await sw.navigate(path))).toBe('SHELL')
+  for (const path of ['/', '/b/kochclub', '/b/kochclub/linsensuppe-3f9k', '/b/kochclub/recap', '/b/9f1c/d/3b2a', '/share?url=x']) {
+    expect(await text(await sw.navigate(path))).toBe(SHELL)
   }
 })
 
@@ -222,20 +323,22 @@ test('an app address while the shell isn\'t kept gets the Offline page', async (
 test('a Vercel platform error counts as no answer, a malkochen error screen does not', async () => {
   const platform = new Response('An error occurred', { status: 502, headers: { 'x-vercel-error': 'NO_RESPONSE_FROM_FUNCTION' } })
   const ours = new Response('Da ist was angebrannt', { status: 500 })
-  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': 'SHELL', '/b/down': platform, '/changelog': platform, '/b/ours': ours })
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': SHELL, '/b/down': platform, '/changelog': platform, '/b/ours': ours })
 
-  expect(await text(await sw.navigate('/b/down'))).toBe('SHELL')
+  expect(await text(await sw.navigate('/b/down'))).toBe(SHELL)
   expect(await text(await sw.navigate('/changelog'))).toBe('OFFLINE')
   expect(await text(await sw.navigate('/b/ours'))).toBe('Da ist was angebrannt')
 })
 
-test('a page that loads keeps the app shell fresh', async () => {
-  const sw = await installed()
-  sw.fetched.length = 0
+test('every page that loads keeps the app shell fresh', async () => {
+  const files = { '/offline.html': 'OFFLINE', '/app-shell': SHELL }
+  const sw = await installed(files)
+  files['/app-shell'] = `${SHELL} newer`
 
-  await sw.navigate('/b/kochclub')
+  await sw.pageLoaded()
 
-  expect(sw.fetched.map(f => f.url.replace(ORIGIN, ''))).toEqual(['/b/kochclub', '/app-shell'])
+  sw.goOffline()
+  expect(await text(await sw.navigate('/b/kochclub'))).toBe(`${SHELL} newer`)
 })
 
 test('the API is left alone: no request to it is answered by the worker', async () => {
@@ -247,7 +350,7 @@ test('the API is left alone: no request to it is answered by the worker', async 
 })
 
 test('a built file with a hash in its name is kept when fetched and then served from the cache, not the network', async () => {
-  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': 'SHELL', '/_nuxt/D5mTgIqb.js': 'v1' })
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': SHELL, '/_nuxt/D5mTgIqb.js': 'v1' })
   expect(await text(await sw.request('/_nuxt/D5mTgIqb.js', { destination: 'script' }))).toBe('v1')
   sw.fetched.length = 0
 
@@ -291,7 +394,7 @@ test('a built file that isn\'t kept and can\'t be fetched is an error, not a han
 })
 
 test('an image seen is kept, and shows offline; one never seen is an error, for the card to show its Placeholder Image', async () => {
-  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': 'SHELL', '/images/linsen.jpg': 'JPG', '*': 'x' })
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': SHELL, '/images/linsen.jpg': 'JPG', '*': 'x' })
   await sw.request('/images/linsen.jpg', { destination: 'image' })
   sw.goOffline()
 
@@ -300,7 +403,7 @@ test('an image seen is kept, and shows offline; one never seen is an error, for 
 })
 
 test('the Blob store\'s images are fetched with CORS so they are kept at their size, and no other site\'s are touched', async () => {
-  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': 'SHELL' })
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': SHELL })
   const respond = site({ '*': 'BLOBIMG' })
   const original = respond
   void original
@@ -332,7 +435,7 @@ test('a Blob store that refuses CORS has its image asked as the page asked, and 
 })
 
 test('the images kept are capped by count, the oldest going first', async () => {
-  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': 'SHELL', '*': 'IMG' })
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': SHELL, '*': 'IMG' })
 
   for (let i = 0; i < 155; i++) await sw.request(`/images/${i}.jpg`, { destination: 'image' })
 
@@ -342,8 +445,27 @@ test('the images kept are capped by count, the oldest going first', async () => 
   expect(kept.at(-1)).toBe('/images/154.jpg')
 })
 
+test('the built files kept are capped by count, the oldest going first, but none the page loaded', async () => {
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': SHELL, '*': 'JS' })
+  for (let i = 0; i < 1505; i++) await sw.request(`/_nuxt/file${String(i).padStart(4, '0')}.js`, { destination: 'script' })
+
+  await sw.pageLoaded({ files: ['/_nuxt/file0001.js'] })
+
+  const kept = sw.store.urls('assets-v1')
+  expect(kept).toHaveLength(1500)
+  expect(kept.slice(0, 2)).toEqual(['/_nuxt/file0001.js', '/_nuxt/file0006.js'])
+})
+
+test('what Nuxt asks for under a new address each time, to see whether a newer build is out, is not kept', async () => {
+  const sw = await installed()
+
+  await sw.request('/_nuxt/builds/latest.json?1797902275452')
+
+  expect(sw.store.urls('assets-v1')).toEqual([])
+})
+
 test('what a failed image would be kept as is not kept', async () => {
-  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': 'SHELL', '/images/x.jpg': new Response('nope', { status: 404 }) })
+  const sw = await installed({ '/offline.html': 'OFFLINE', '/app-shell': SHELL, '/images/x.jpg': new Response('nope', { status: 404 }) })
 
   await sw.request('/images/x.jpg', { destination: 'image' })
 

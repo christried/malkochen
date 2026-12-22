@@ -192,10 +192,7 @@ const isTall = computed(() => props.tall || showAction.value)
   isolation: isolate;
   height: var(--size-pd);
   grid-template-columns: 48px minmax(0, 1fr) auto 36px;
-  grid-template-rows: auto auto;
-  grid-template-areas:
-    'thumb title cook more'
-    'thumb mark cook more';
+  grid-template-areas: 'thumb title cook more';
   align-content: center;
   align-items: center;
   column-gap: 12px;
@@ -205,11 +202,26 @@ const isTall = computed(() => props.tall || showAction.value)
 .planned.tall {
   height: var(--size-pd-today);
   grid-template-columns: 64px minmax(0, 1fr) auto 36px;
+  grid-template-rows: auto 36px;
+  grid-template-areas:
+    'thumb title cook more'
+    'thumb action action more';
+  row-gap: 4px;
+}
+/* The unsent mark has a line only when there is one, so the title is centred
+   and has room for its second line. */
+.planned:has(.mark) {
+  grid-template-areas:
+    'thumb title cook more'
+    'thumb mark cook more';
+}
+.planned.tall:has(.mark) {
   grid-template-rows: auto auto 36px;
   grid-template-areas:
     'thumb title cook more'
     'thumb mark cook more'
     'thumb action action more';
+  row-gap: 0;
 }
 .planned:not(.lifted):active {
   scale: .98;
@@ -254,6 +266,10 @@ const isTall = computed(() => props.tall || showAction.value)
 }
 .action {
   grid-area: action;
+}
+/* Without "Gekocht ✓" it has no area, and would make a column of its own. */
+.planned:not(.tall) .action {
+  display: none;
 }
 .more {
   grid-area: more;
@@ -333,7 +349,9 @@ const isTall = computed(() => props.tall || showAction.value)
    circle on the image, there with the pointer or the keyboard. */
 @media (min-width: 1200px) {
   .planned,
-  .planned.tall {
+  .planned.tall,
+  .planned:has(.mark),
+  .planned.tall:has(.mark) {
     height: var(--size-pd-desktop);
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-rows: 72px 37px 28px;
@@ -345,6 +363,9 @@ const isTall = computed(() => props.tall || showAction.value)
     column-gap: 6px;
     padding: 6px 6px 8px;
     align-content: start;
+  }
+  .planned:not(.tall) .action {
+    display: flex;
   }
   .thumb,
   .tall .thumb {

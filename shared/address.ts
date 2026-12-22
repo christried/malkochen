@@ -40,6 +40,10 @@ export function boardSettingsPath(board: { slug: string }): string {
   return `${boardPath(board)}/settings`
 }
 
+export function boardRecapPath(board: { slug: string }): string {
+  return `${boardPath(board)}/recap`
+}
+
 export function dishPath(board: { slug: string }, dish: { title: string, code: string }): string {
   return `${boardPath(board)}/${dishSegment(dish)}`
 }
