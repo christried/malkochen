@@ -7,14 +7,14 @@ const t = useStrings()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-x-2 text-small text-text-muted">
+  <div class="flex flex-wrap items-center text-small tablet:gap-x-2 text-text-muted">
     <a
       v-for="link in LEGAL_LINKS"
       :key="link.label"
       :href="link.href"
       target="_blank"
       rel="noopener noreferrer"
-      class="inline-flex min-h-11 items-center rounded-chip px-2 underline-offset-4 transition-colors duration-fade ease-fade hover:text-text hover:underline focus-visible:text-text focus-visible:outline-2 focus-visible:outline-focus"
+      class="inline-flex min-h-11 items-center rounded-chip px-1.5 tablet:px-2 underline-offset-4 transition-colors duration-fade ease-fade hover:text-text hover:underline focus-visible:text-text focus-visible:outline-2 focus-visible:outline-focus"
     >{{ t.legal[link.label] }}</a>
   </div>
 </template>

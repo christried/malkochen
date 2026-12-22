@@ -355,6 +355,38 @@ test('on a phone the switch has its own row, the week opens on today with "+" in
 })
 
 // "Einplanen" in the Dish detail (#518).
+test('on a phone, a Planned Dish keeps a title of two lines inside its card, and "Gekocht ✓" is a full pill', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await signIn(page, OWNER)
+  const boardId = await newBoard(page, 'Lange Titel')
+  const long = 'Gemüsepfanne mit gerösteten Cashews'
+  const dishId = await addDish(page, boardId, long)
+  const later = addDays(today(), 7)
+  await planOn(page, boardId, dishId, today())
+  await planOn(page, boardId, dishId, later)
+  await openWeek(page, boardId)
+
+  const card = page.locator('[data-planned-card]').filter({ hasText: long })
+  async function expectTitleInside() {
+    await expect(card).toHaveCount(1)
+    // Measured in the same frame: the days may still be arriving.
+    const { height, above, below } = await card.evaluate((el) => {
+      const [outer, title] = [el.getBoundingClientRect(), el.querySelector('.title')!.getBoundingClientRect()]
+      return { height: title.height, above: title.top - outer.top, below: outer.bottom - title.bottom }
+    })
+    expect(height).toBeGreaterThan(35)
+    expect(above).toBeGreaterThanOrEqual(6)
+    expect(below).toBeGreaterThanOrEqual(6)
+  }
+  await expectTitleInside()
+  expect((await card.getByRole('button', { name: 'Gekocht ✓' }).boundingBox())!.height).toBe(36)
+
+  await page.getByRole('button', { name: 'Nächste Woche' }).click()
+  await expect(page.getByTestId('week-title')).toHaveText(de.week.title(weekStart(later)))
+  await expect(card.getByRole('button', { name: 'Gekocht ✓' })).toHaveCount(0)
+  await expectTitleInside()
+})
+
 test('"Einplanen" in the Dish detail plans the Dish on the chosen day, today or in a later week, with "Rückgängig"', async ({ page }) => {
   await page.setViewportSize(DESKTOP)
   await signIn(page, OWNER)

@@ -50,8 +50,9 @@ const boardModule = useBoardModule()
 const mayEdit = computed(() => boardModule.may('editDishes', props.dish.id))
 const mayMove = computed(() => boardModule.may('moveDishes'))
 const quietButton = 'flex min-w-0 items-center justify-center rounded-pill bg-surface-muted py-3.5 text-center text-button text-text transition-transform duration-tap ease-tap active:scale-95 disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-focus'
-// With "Einplanen" the row has three, so each gives up a little room.
-const shareButton = computed(() => `${quietButton} ${mayMove.value ? 'gap-1.5 px-2' : 'gap-2 px-3'}`)
+// With "Einplanen" the row has three, so each gives up a little room: at 360px
+// "Link teilen" still stands on one line.
+const shareButton = computed(() => `${quietButton} ${mayMove.value ? 'gap-1 px-1 text-[14px] tablet:gap-1.5 tablet:px-2 tablet:text-button' : 'gap-2 px-3'}`)
 // Added offline and not sent yet (#462): sharing, copying and deleting wait
 // for the server to have the Dish; they are greyed out like what needs a
 // connection.
@@ -301,7 +302,7 @@ const pillClass = 'absolute bottom-4 left-4 flex items-center gap-2 rounded-pill
            picker, and the detail itself shows nothing of the plan. It works
            offline (an Unsent Change) once the Dish has been sent. -->
       <div
-        class="grid gap-2"
+        class="grid gap-1.5 tablet:gap-2"
         :class="mayMove ? 'grid-cols-3' : 'grid-cols-2'"
         data-share-actions
       >
@@ -351,6 +352,7 @@ const pillClass = 'absolute bottom-4 left-4 flex items-center gap-2 rounded-pill
           >
             <AppIcon
               name="link"
+              :size="16"
               class="shrink-0"
             />
             {{ t.settings.shareLink }}
@@ -363,6 +365,7 @@ const pillClass = 'absolute bottom-4 left-4 flex items-center gap-2 rounded-pill
           >
             <AppIcon
               name="copy"
+              :size="16"
               class="shrink-0"
             />
             {{ t.detail.copy }}

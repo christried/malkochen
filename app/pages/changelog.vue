@@ -97,12 +97,9 @@ onBeforeUnmount(() => observer?.disconnect())
               :size="20"
             />
           </NuxtLink>
-          <div class="flex flex-col items-start gap-2">
-            <span class="rounded-pill bg-surface-muted px-3 py-1 text-caption text-text-muted">{{ t.changelog.eyebrow }}</span>
-            <h1 class="font-display text-display-l tablet:text-display-xl">
-              {{ t.changelog.title }}
-            </h1>
-          </div>
+          <h1 class="font-display text-display-l tablet:text-display-xl">
+            {{ t.changelog.title }}
+          </h1>
         </div>
         <TopfbertIdle
           mood="happy"
@@ -113,7 +110,7 @@ onBeforeUnmount(() => observer?.disconnect())
       <div class="mt-8 grid gap-6 desktop:grid-cols-[200px_minmax(0,1fr)]">
         <aside class="hidden desktop:block">
           <nav
-            :aria-label="t.changelog.eyebrow"
+            :aria-label="t.changelog.versions"
             class="sticky top-6 flex flex-col gap-1 rounded-card bg-surface p-3 shadow-card"
           >
             <a

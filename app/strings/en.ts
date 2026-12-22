@@ -148,7 +148,7 @@ export const en: Strings = {
     back: 'Back',
     current: (version: string) => `You're on malkochen ${version}.`,
     isNew: 'New',
-    eyebrow: 'Versions',
+    versions: 'Versions',
     versionPrefix: 'Version ',
     newest: 'Latest',
     copyLink: (v: string) => `Copy link to version ${v}`,

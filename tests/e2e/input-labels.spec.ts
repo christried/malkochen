@@ -13,6 +13,8 @@ test.describe.configure({ mode: 'serial' })
 
 const TIKTOK = 'https://www.tiktok.com/@scout2015/video/6718335390845095173'
 
+interface Box { y: number, height: number }
+
 // Where a field's label is, against its control's border, and the colours of
 // its label and border, next to the theme's own.
 async function fieldLooks(page: Page, control: Locator) {
@@ -40,6 +42,8 @@ async function fieldLooks(page: Page, control: Locator) {
       hiddenFromReaders: outline.getAttribute('aria-hidden'),
       labelCentre: labelBox.top + labelBox.height / 2,
       borderCentre: legendBox.top + legendBox.height / 2,
+      labelLeft: labelBox.left,
+      notchLeft: legendBox.left,
       labelInside: labelBox.left > box.left && labelBox.right < box.right,
       borderWidth,
       labelColour: getComputedStyle(label).color,
@@ -69,6 +73,8 @@ async function expectLabelInBorder(page: Page, control: Locator, name: string) {
   expect(looks.legendText).toBe(name)
   expect(looks.hiddenFromReaders).toBe('true')
   expect(Math.abs(looks.labelCentre - looks.borderCentre)).toBeLessThanOrEqual(1)
+  // The notch is where the label is, also in a centred form (sign-in).
+  expect(Math.abs(looks.labelLeft - looks.notchLeft)).toBeLessThanOrEqual(1)
   expect(looks.labelInside).toBe(true)
   expect(looks.borderWidth).toBe(2)
   await expectColours(page, control, l => [l.muted, l.outline])
@@ -140,9 +146,15 @@ test('the Comment field has no space above it, and its button sits level with it
   const detail = page.getByRole('dialog', { name: 'Ofengemüse' })
   const field = detail.getByRole('textbox', { name: 'Kommentar' })
   const send = detail.getByRole('button', { name: 'Senden' })
-  const form = await detail.locator('[data-comment-form]').boundingBox()
-  const box = await field.boundingBox()
-  const button = await send.boundingBox()
-  expect(box!.y - form!.y).toBeLessThanOrEqual(1)
-  expect(Math.abs((box!.y + box!.height / 2) - (button!.y + button!.height / 2))).toBeLessThanOrEqual(1)
+  await expect(field).toBeVisible()
+  await expect(send).toBeVisible()
+  // Measured in the same frame: the detail may still be sliding in.
+  const [form, box, button] = await detail.locator('[data-comment-form]').evaluate((el, [field, send]) => {
+    return [el, field!, send!].map((part) => {
+      const { y, height } = part.getBoundingClientRect()
+      return { y, height }
+    })
+  }, [await field.elementHandle(), await send.elementHandle()]) as [Box, Box, Box]
+  expect(box.y - form.y).toBeLessThanOrEqual(1)
+  expect(Math.abs((box.y + box.height / 2) - (button.y + button.height / 2))).toBeLessThanOrEqual(1)
 })

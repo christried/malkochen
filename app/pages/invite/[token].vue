@@ -47,6 +47,8 @@ else if (invite.value && noAccess.value?.statusCode === 403) {
 }
 
 const invitedTo = computed(() => invite.value ? boardLabel(invite.value.board) : '')
+// In the headline, the Board's emoji stays on the line its name starts on.
+const boardTogether = computed(() => invitedTo.value.replace(' ', '\u00A0'))
 useHead({ title: () => invite.value ? `${t.invite.headline(invitedTo.value)} · ${t.app.name}` : t.app.name })
 
 const { signInWithGoogle } = useAuth()
@@ -73,7 +75,7 @@ async function startGoogleSignIn() {
     <template v-if="invite">
       <InviteClip :invite="invite" />
       <h1 class="mt-8 max-w-md font-display text-display-m tablet:text-display-l">
-        {{ t.invite.headline(invitedTo) }}
+        {{ t.invite.headline(boardTogether) }}
       </h1>
       <p class="mt-4 max-w-md text-body text-text-muted">
         {{ t.invite.body(invite.owner.name) }}

@@ -175,7 +175,7 @@ export const de = {
     back: 'Zurück',
     current: (version: string) => `Du nutzt malkochen ${version}.`,
     isNew: 'Neu',
-    eyebrow: 'Versionen',
+    versions: 'Versionen',
     versionPrefix: 'Version ',
     newest: 'Neueste',
     copyLink: (v: string) => `Link zu Version ${v} kopieren`,

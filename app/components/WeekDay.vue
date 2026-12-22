@@ -98,10 +98,11 @@ const t = useStrings()
   background: color-mix(in srgb, var(--color-butter) 12%, var(--color-bg));
 }
 @media (min-width: 1200px) {
-  /* A column of the week, to its bottom like a lane. */
+  /* A column of the week, rounded all round like a lane: it ends above the
+     page's footer. */
   .week-day,
   .week-day.is-today {
-    border-radius: 26px 22px 0 0;
+    border-radius: 26px 22px 28px 24px;
     background: var(--color-day-fill);
     padding: 10px 8px 14px;
   }

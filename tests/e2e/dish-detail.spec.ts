@@ -658,6 +658,8 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(await backgroundOf(button)).toBe(await token(page, 'surface-muted'))
         await expect(button.locator('svg')).toHaveCount(1)
       }
+      // Each label on one line, also with "Einplanen" beside them at 360px.
+      expect(shareBox.height).toBeLessThan(50)
 
       // The order, as it is read: place, title, Creator, Caption, actions,
       // share row, Verlauf, then the Dish's other buttons.

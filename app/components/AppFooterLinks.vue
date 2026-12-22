@@ -6,10 +6,10 @@ const t = useStrings()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-center gap-x-2">
+  <div class="flex flex-wrap items-center justify-center tablet:gap-x-2">
     <NuxtLink
       to="/changelog"
-      class="inline-flex min-h-11 items-center rounded-chip px-2 text-small text-text-muted underline-offset-4 transition-colors duration-fade ease-fade hover:text-text hover:underline focus-visible:text-text focus-visible:outline-2 focus-visible:outline-focus"
+      class="inline-flex min-h-11 items-center rounded-chip px-1.5 tablet:px-2 text-small text-text-muted underline-offset-4 transition-colors duration-fade ease-fade hover:text-text hover:underline focus-visible:text-text focus-visible:outline-2 focus-visible:outline-focus"
     >{{ t.changelog.title }}</NuxtLink>
     <LegalLinks class="justify-center" />
     <FeedbackLink />

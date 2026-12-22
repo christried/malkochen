@@ -160,7 +160,7 @@ export const it: Strings = {
     back: 'Indietro',
     current: (version: string) => `Stai usando malkochen ${version}.`,
     isNew: 'Nuovo',
-    eyebrow: 'Versioni',
+    versions: 'Versioni',
     versionPrefix: 'Versione ',
     newest: 'Più recente',
     copyLink: (v: string) => `Copia il link alla versione ${v}`,

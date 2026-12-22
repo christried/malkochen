@@ -707,7 +707,7 @@
     "added": "R14",
     "variants": [
       "phone block: header (date pebble 40×38 radius.blob + weekday, Figtree 600 16) + \"+\" (40px surface circle) on the right, then its Planned Dishes, gap 8",
-      "desktop column: header (pebble 38×36 + short weekday \"Mo\"), Planned Dishes gap 10, then a dashed \"+\" row (40px, radius.field, line-strong 2px dashed); radius 26 22 0 0; fill color.day-fill"
+      "desktop column: header (pebble 38×36 + short weekday \"Mo\"), Planned Dishes gap 10, then a dashed \"+\" row (40px, radius.field, line-strong 2px dashed); radius 26 22 0 0 (as built, #521: 26 22 28 24, as the column ends above the page's footer); fill color.day-fill"
     ],
     "states": [
       "default (pebble surface-muted)",
