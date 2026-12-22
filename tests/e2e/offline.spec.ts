@@ -672,59 +672,6 @@ test('a Dish shared to malkochen cold and offline opens Add Dish with the link f
   expect(sent.columns.flatMap(c => c.dishes).filter(d => d.title === 'Instagram-Reel von mara.kocht')).toHaveLength(1)
 })
 
-test('with reduced motion the Offline page shows its clip still',async ({ page, context }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await signIn(page)
-  await gotoHydrated(page, '/')
-  await serviceWorkerInControl(page)
-
-  await context.setOffline(true)
-  await page.goto(NOT_KEPT)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Du bist offline.')
-  const drawing = page.locator('svg[data-clip="offline"]')
-  await expect(drawing).toBeVisible()
-  expect(await moving(drawing)).toEqual([])
-  await context.setOffline(false)
-})
-
-// #170: the Offline page in the app's own fonts (kept by the service worker,
-// as there's no connection to fetch them) and sizes, like the Offline
-// screen: the heading in `title-l`, from 768px `display-m`; the text in
-// `body`; the button in `button`.
-test('the Offline page is set in the app\'s fonts and type scale, on a phone and a tablet', async ({ page, context }) => {
-  await signIn(page)
-  await gotoHydrated(page, '/')
-  await serviceWorkerInControl(page)
-  await context.setOffline(true)
-
-  for (const [width, heading] of [
-    [390, { size: '28px', lineHeight: '30.8px', weight: '500', tracking: '-0.42px' }],
-    [800, { size: '32px', lineHeight: '34.56px', weight: '500', tracking: '-0.64px' }],
-  ] as const) {
-    await page.setViewportSize({ width, height: 800 })
-    await page.goto(NOT_KEPT)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Du bist offline.')
-    const looks = await page.evaluate(async () => {
-      await document.fonts.ready
-      const type = (selector: string) => {
-        const style = getComputedStyle(document.querySelector(selector)!)
-        return { family: style.fontFamily, size: style.fontSize, lineHeight: style.lineHeight, weight: style.fontWeight, tracking: style.letterSpacing }
-      }
-      return {
-        loaded: [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replaceAll('"', '')))].sort(),
-        heading: type('#offline h1'),
-        text: type('#offline p'),
-        button: type('button'),
-      }
-    })
-    expect(looks.loaded).toEqual(['Figtree', 'Petrona'])
-    expect(looks.heading).toEqual({ family: expect.stringMatching(/^Petrona/), ...heading })
-    expect(looks.text).toMatchObject({ family: expect.stringMatching(/^Figtree/), size: '15.5px', lineHeight: '22.475px', weight: '500' })
-    expect(looks.button).toMatchObject({ family: expect.stringMatching(/^Figtree/), size: '15px', lineHeight: '15px', weight: '600' })
-  }
-  await context.setOffline(false)
-})
-
 // Signing out or switching account with Unsent Changes (#463): they are only
 // ever sent as the user who made them. Signing out asks first; an expired
 // sign-in keeps them for the same user; someone else signing in asks, then

@@ -11,7 +11,6 @@ import type { DishAdder } from '~~/server/utils/dishes'
 // 12px gap), where the meta line starts with the picture (20px). That line's
 // middle is 72.6px below the card's top: 14px (10px padding, 4px), the
 // title's two lines (2 × 19px × 1.2), 2px, and half the line's 22px.
-// user-popover.spec.ts checks the two line up.
 defineProps<{
   person: DishAdder
   boardId: string

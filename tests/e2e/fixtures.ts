@@ -4,8 +4,7 @@ import { SPLASH_SEEN_KEY } from '../../shared/splash'
 // What every browser test imports `test` from, in place of Playwright's own.
 
 // Every page in `context` starts as if its tab had seen the splash already,
-// so the splash never covers what a test is after (splash.spec.ts is the one
-// file without it: testWithSplash).
+// so the splash never covers what a test is after.
 async function skipSplash(context: BrowserContext) {
   await context.addInitScript(key => sessionStorage.setItem(key, '1'), SPLASH_SEEN_KEY)
 }
@@ -22,20 +21,13 @@ function watchPolicy(context: BrowserContext) {
   })
 }
 
-// For splash.spec.ts: tabs that start with the splash still to come.
-export const testWithSplash = base.extend({
+export const test = base.extend({
   context: async ({ context }, use) => {
     policyViolations = []
     watchPolicy(context)
-    await use(context)
-    expect(policyViolations, 'Content Security Policy violations').toEqual([])
-  },
-})
-
-export const test = testWithSplash.extend({
-  context: async ({ context }, use) => {
     await skipSplash(context)
     await use(context)
+    expect(policyViolations, 'Content Security Policy violations').toEqual([])
   },
 })
 

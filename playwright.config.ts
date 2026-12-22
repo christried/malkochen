@@ -20,8 +20,7 @@ export default defineConfig({
   use: {
     baseURL: E2E_ORIGIN,
     // A German browser (navigator.languages, Accept-Language), so malkochen
-    // speaks German with "Automatisch", as the specs expect. languages.spec.ts
-    // tries others.
+    // speaks German with "Automatisch", as the specs expect.
     locale: 'de-DE',
     // The same for page.request, which doesn't follow `locale`: a Board it
     // creates gets its default Columns in that language (#328). The page's
