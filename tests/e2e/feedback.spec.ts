@@ -4,6 +4,7 @@ import { ALLOWLISTED } from '../support/test-auth-env'
 import { startFeedbackService, type FeedbackService } from '../support/feedback-service'
 import { signIn } from './auth'
 import { gotoHydrated } from './hydration'
+import { forgetSentFeedback } from './seed'
 import { openUserSettings } from './settings-sheet'
 
 // The Feedback form (#547) in a browser: opened from the footer and from Your
@@ -21,7 +22,10 @@ test.beforeAll(async () => {
 
 test.afterAll(() => service.close())
 
-test.beforeEach(() => service.forget())
+test.beforeEach(async () => {
+  service.forget()
+  await forgetSentFeedback()
+})
 
 const form = (page: Page) => page.getByRole('dialog', { name: 'Feedback', exact: true })
 

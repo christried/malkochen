@@ -75,6 +75,19 @@ export async function seedOldInviteToken(boardId: string): Promise<string> {
   return token
 }
 
+// Forgets who sent Feedback in the last hour: everyone in the browser tests
+// sends from one address, which may send only 5 an hour (FEEDBACK_LIMITS).
+export async function forgetSentFeedback() {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
+  await client.connect()
+  try {
+    await client.query('delete from feedback_send')
+  }
+  finally {
+    await client.end()
+  }
+}
+
 // Puts the signed-in user's landing Board back as a new Board starts: named
 // "Meine Küche" 🍲, with the default Columns and no Dishes. For files whose
 // tests each need that start, whatever the test before them left.
