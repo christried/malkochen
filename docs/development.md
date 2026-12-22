@@ -81,19 +81,23 @@ Google sign-in; only the trip to Google is skipped.
 
 ```bash
 pnpm test       # Vitest: tests/api (builds the app, boots it on a throwaway local database)
+                #   tests/client (client modules with their I/O faked: no browser, no server)
                 #   tests/source-lookup (Source Lookup against recorded upstream fixtures, no network)
                 #   tests/image-store (Image Store against a faked upstream and storage)
                 #   tests/push (push messages and sending against a faked push service)
-                #   and tests/email (the Email Digest and sending it against a faked Resend)
+                #   tests/email (the Email Digest and sending it against a faked Resend)
+                #   and tests/tooling (the test tooling's own rules)
 pnpm test:e2e   # Playwright: dev server on a throwaway local database, runs tests/e2e
 pnpm typecheck
 pnpm lint
 ```
 
-CI (`.github/workflows/ci.yml`) runs on every PR, into `staging` and into `main`, on GitHub-hosted runners against a Postgres service container. Its check **CI** is the one the rulesets require. A PR that changes only docs and Markdown skips lint, typecheck, Vitest and the browser tests, and CI still reports at once. Otherwise: lint, typecheck and Vitest in one job, the browser tests in eight shards beside it. The merge itself starts no second run.
+Tests guard the core (ADR 0016): logic with real branches, a route's data and permissions, and the guards of a credential, a destructive action, the Email Digest on Staging and the production build. Look, layout, motion, texts and languages get no test: an agent looks at the built pages once before a spec merges, and the Operator checks them on Staging. `tests/e2e` is a smoke test of six journeys: signing in and creating a Board (`sign-in`, `several-boards`), inviting someone and both seeing a change (`invite-links`, `sync`), adding a Dish from a link and its Recipe (`add-dish-from-link`, `recipe`), planning and cooking it (`week-plan`, `cooking`), the Shopping List (`shopping-list`), and offline and back (`offline`). A new browser test is added only when a spec asks for it by name.
+
+CI (`.github/workflows/ci.yml`) runs on every PR, into `staging` and into `main`, on GitHub-hosted runners against a Postgres service container. Its check **CI** is the one the rulesets require. A PR that changes only docs and Markdown skips lint, typecheck, Vitest and the browser tests, and CI still reports at once. Otherwise: lint, typecheck and Vitest in one job (`check`), the browser tests in one job beside it (`e2e`). The merge itself starts no second run.
 A browser test whose first try fails leaves a Playwright trace in
 `test-results/`, even if the retry passes; CI uploads them as the
-`e2e-traces-<shard>` artifact (14 days). Open one with
+`e2e-traces` artifact (14 days). Open one with
 `pnpm exec playwright show-trace <trace.zip>`.
 
 Both suites create a `malkochen_test_*` database from `TEST_DATABASE_ADMIN_URL`,

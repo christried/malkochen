@@ -1,23 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { autoPlaceholder, PLACEHOLDER_THEMES, PLACEHOLDERS } from '../../shared/placeholders'
+import { autoPlaceholder } from '../../shared/placeholders'
 
 // The 12 Placeholder Images (ADR 0004) and the automatic pick for a new
 // Dish (handoff illustrations.json autoPick): title keywords first, then the
 // words of the link's path, else "bowl".
-
-test('there are exactly the 12 Placeholder Images, each with its still and loop in both themes', () => {
-  expect([...PLACEHOLDERS].sort()).toEqual([
-    'bowl', 'bread', 'breakfast', 'burger', 'cake', 'dumplings',
-    'eintopf', 'pasta', 'ramen', 'smoothie', 'tacos', 'wok',
-  ])
-  const files = readdirSync('public/placeholders')
-  expect(files.sort()).toEqual(PLACEHOLDERS.flatMap(p => PLACEHOLDER_THEMES.map(theme => `${p}-${theme}.svg`)).sort())
-  for (const file of files) {
-    // The still is the loop's frame 0: one file, with its animated layers.
-    expect(readFileSync(`public/placeholders/${file}`, 'utf8'), file).toMatch(/data-loop="[^"]+"/)
-  }
-})
 
 test('a title picks the drawing its dish is', () => {
   expect(autoPlaceholder('Spaghetti', null)).toBe('pasta')

@@ -1,10 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { rm } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import pg from 'pg'
 import type { Placeholder } from '../../shared/placeholders'
-import { png } from './source-lookup-stub'
 
 // The Board the signed-in user lands on: the one used last. Often the first
 // request since the sign-in: the server closes a connection idle for 5 seconds,
@@ -39,27 +37,6 @@ export async function seedDish(page: Page, dish: { title: string, imageUrl?: str
   }
 }
 
-// Gives the Dish titled `title` on the signed-in user's landing Board `count`
-// Cookings, one a day back from yesterday: a Cooking History the UI would
-// take many taps to build.
-export async function seedCookings(page: Page, title: string, count: number) {
-  const boardId = await landingBoardId(page)
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query(
-      `insert into cooking (dish_id, cooked_at)
-       select d.id, now() - make_interval(days => n)
-       from dish d, generate_series(1, $3::int) n
-       where d.board_id = $1 and d.title = $2`,
-      [boardId, title, count],
-    )
-  }
-  finally {
-    await client.end()
-  }
-}
-
 // Gives a Board the kind of Invite Link token Boards had before readable
 // Invite Links (#128): 32 hex characters, its link /invite/<token>.
 export async function seedOldInviteToken(boardId: string): Promise<string> {
@@ -73,19 +50,6 @@ export async function seedOldInviteToken(boardId: string): Promise<string> {
     await client.end()
   }
   return token
-}
-
-// Forgets who sent Feedback in the last hour: everyone in the browser tests
-// sends from one address, which may send only 5 an hour (FEEDBACK_LIMITS).
-export async function forgetSentFeedback() {
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('delete from feedback_send')
-  }
-  finally {
-    await client.end()
-  }
 }
 
 // Puts the signed-in user's landing Board back as a new Board starts: named
@@ -159,36 +123,7 @@ async function replaceColumns(client: pg.Client, boardId: string, columns: { nam
   }
 }
 
-// Gives the signed-in user's landing Board these Columns, in order, the last
-// one the Gekocht Column, and no Dishes: Boards with more or fewer Columns
-// than a new Board's three.
-export async function setColumns(page: Page, names: string[]) {
-  const boardId = await landingBoardId(page)
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
-  await client.connect()
-  try {
-    await client.query('begin')
-    await replaceColumns(client, boardId, names.map(name => ({ name, subtitle: null })))
-    await client.query('commit')
-  }
-  finally {
-    await client.end()
-  }
-}
-
-// Stored images are served from disk here (no Blob token), as in local dev.
-// A solid PNG of the given size, as the Image Store would have written it;
-// removeStoredImages() deletes them again.
-const IMAGE_DIR = resolve('.data/images/dishes')
 const written: string[] = []
-
-export async function storedImage(width: number, height: number): Promise<string> {
-  const name = `${randomUUID()}.png`
-  await mkdir(IMAGE_DIR, { recursive: true })
-  await writeFile(join(IMAGE_DIR, name), png(width, height))
-  written.push(join(IMAGE_DIR, name))
-  return `/images/dishes/${name}`
-}
 
 export async function removeStoredImages() {
   await Promise.all(written.splice(0).map(path => rm(path, { force: true })))
@@ -207,30 +142,6 @@ export async function setSeen(email: string, seen: { version?: string | null, to
       [email, seen.version !== undefined, seen.version ?? null, seen.tourSeen ?? null],
     )
     if (!rowCount) throw new Error(`setSeen: ${email} hasn't signed in yet`)
-  }
-  finally {
-    await client.end()
-  }
-}
-
-// When a user signed up, for users signed in before: `createdDaysAgo` moves
-// their sign-up back (a new account is too new for a Notification Prompt,
-// #407), `digestPromptedDaysAgo` and `pushPromptedDaysAgo` say when a prompt
-// was last shown. What isn't given stays.
-export async function setPromptTimes(email: string, times: { createdDaysAgo?: number, pushPromptedDaysAgo?: number, digestPromptedDaysAgo?: number }) {
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
-  await client.connect()
-  try {
-    const ago = (days: number | undefined) => days === undefined ? null : `${days} days`
-    const { rowCount } = await client.query(
-      `update "user" set
-         created_at = coalesce(now() - $2::interval, created_at),
-         push_prompted_at = coalesce(now() - $3::interval, push_prompted_at),
-         digest_prompted_at = coalesce(now() - $4::interval, digest_prompted_at)
-       where email = $1`,
-      [email, ago(times.createdDaysAgo), ago(times.pushPromptedDaysAgo), ago(times.digestPromptedDaysAgo)],
-    )
-    if (!rowCount) throw new Error(`setPromptTimes: ${email} hasn't signed in yet`)
   }
   finally {
     await client.end()

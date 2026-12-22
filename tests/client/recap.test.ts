@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest'
-import { stringsFor } from '../../app/strings'
 import { recapOf, recapYears, type RecapBoard } from '../../app/board/recap'
 
 // A Board's Recap (CONTEXT.md, #490): a year of its Cookings, read from the
@@ -83,15 +82,4 @@ describe('the Recap of a year', () => {
     // Their Cookings still count.
     expect(recap.cookings).toBe(5)
   })
-})
-
-test('the months are named by their place in the year, in each language', () => {
-  const said = (language: 'de' | 'en' | 'it', month: number) => {
-    const { recap } = stringsFor(language)
-    return [recap.monthName(month), recap.monthShort(month), recap.monthLetter(month), recap.inMonth(month, 3)]
-  }
-  expect(said('de', 0)).toEqual(['Januar', 'Jan', 'J', 'Januar: 3× gekocht'])
-  expect(said('de', 11)).toEqual(['Dezember', 'Dez', 'D', 'Dezember: 3× gekocht'])
-  expect(said('en', 11)).toEqual(['December', 'Dec', 'D', 'December: cooked 3×'])
-  expect(said('it', 0)).toEqual(['Gennaio', 'Gen', 'G', 'Gennaio: cucinato 3×'])
 })

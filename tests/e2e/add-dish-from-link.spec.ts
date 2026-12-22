@@ -2,11 +2,10 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { ALLOWLISTED } from '../support/test-auth-env'
 import { signIn } from './auth'
-import { cardAtRest } from './board'
 import { expectCardShape } from './card-shape'
 import { gotoHydrated } from './hydration'
 import { clickAndExpectSaving, dotsMoving, holdRequests, linkField, linkFound, loadingDots, SAGE } from './loading'
-import { removeStoredImages, removeUsers, seedDish, storedImage } from './seed'
+import { removeStoredImages, removeUsers, seedDish } from './seed'
 import { stubImage, stubSourceLookup } from './source-lookup-stub'
 
 // Linus's Board is used by this file only. Source Lookup is stubbed with
@@ -103,59 +102,6 @@ test('a pasted link shows a loading state, then a preview with image, editable t
   await expect(card.locator('img[src="/placeholders/bowl-light.svg"]')).toBeVisible()
   await expect(card.locator(`img[src="${PORTRAIT}"]`)).toHaveCount(0)
   await expect(page.locator('[data-toast]')).toHaveText('Das Bild vom Link ließ sich nicht speichern. „Knusprige Tofu-Bowl“ hat jetzt ein Platzhalterbild.')
-})
-
-// Long enough to still be typing in (several characters a frame, half a
-// second in all) when the test looks.
-const LONG_TITLE = 'Ofengemüse mit Kichererbsen, Tahini-Zitronen-Dressing und Granatapfel'
-
-// Each test finds it at a video of its own: one already on the Board would
-// warn instead of saving.
-async function findLongTitle(page: Page, video: number) {
-  const link = `https://www.tiktok.com/@veganfood/video/730000000000000000${video}`
-  await stubSourceLookup(page, { kind: 'tiktok', canonicalLink: link, suggestedTitle: LONG_TITLE, imageUrl: PORTRAIT, imageTicket: 'fixture-ticket' })
-  await stubImage(page, PORTRAIT, 90, 160)
-  const sheet = await openAddDish(page)
-  await sheet.getByLabel('Link').fill(link)
-  await expect(sheet.getByRole('img', { name: 'Bild vom Link' })).toBeVisible()
-  return sheet
-}
-
-test('a found title types in after the image blooms', async ({ page }) => {
-  const sheet = await findLongTitle(page, 1)
-  const title = sheet.getByLabel('Titel')
-
-  // Empty while the image blooms, then a growing start of the title.
-  expect(await title.inputValue()).toBe('')
-  await expect.poll(async () => {
-    const shown = await title.inputValue()
-    return shown !== '' && shown !== LONG_TITLE && LONG_TITLE.startsWith(shown)
-  }, { intervals: [20] }).toBe(true)
-  await expect(title).toHaveValue(LONG_TITLE)
-})
-
-test('typing into the title while it types in shows all of it, and keeps what was typed', async ({ page }) => {
-  const sheet = await findLongTitle(page, 2)
-  const title = sheet.getByLabel('Titel')
-  expect(await title.inputValue()).not.toBe(LONG_TITLE)
-
-  await title.pressSequentially(' – lecker')
-
-  expect(await title.inputValue()).toBe(`${LONG_TITLE} – lecker`)
-  const body = savedBody(page)
-  await sheet.getByRole('button', { name: 'Speichern' }).click()
-  expect(await body).toMatchObject({ title: `${LONG_TITLE} – lecker` })
-})
-
-test('saving while the title types in saves all of it', async ({ page }) => {
-  const sheet = await findLongTitle(page, 3)
-  expect(await sheet.getByLabel('Titel').inputValue()).not.toBe(LONG_TITLE)
-
-  const body = savedBody(page)
-  await sheet.getByRole('button', { name: 'Speichern' }).click()
-
-  expect(await body).toMatchObject({ title: LONG_TITLE })
-  await expect(page.getByRole('region', { name: 'Ideen' }).getByRole('article').first()).toHaveAccessibleName(LONG_TITLE)
 })
 
 test('image only (a Pin whose page failed): a friendly prompt asks for the title, which is required', async ({ page }) => {
@@ -362,27 +308,6 @@ test('"Öffnen" opens the detail of the Dish already on the Board', async ({ pag
 
 test.afterAll(removeStoredImages)
 
-test('portrait and landscape images both fill the card\'s image', async ({ page }) => {
-  await signIn(page, ALLOWLISTED[2])
-  const portrait = await storedImage(90, 160)
-  const landscape = await storedImage(160, 90)
-  await seedDish(page, { title: 'Hochkant', imageUrl: portrait, sourceLink: TIKTOK, sourceKind: 'tiktok' })
-  await seedDish(page, { title: 'Querformat', imageUrl: landscape, sourceLink: 'https://kochblog.example/a', sourceKind: 'blog' })
-  await gotoHydrated(page, '/')
-
-  for (const [name, src, badge] of [['Hochkant', portrait, 'TikTok'], ['Querformat', landscape, 'Web']] as const) {
-    const card = page.getByRole('article', { name })
-    const image = card.locator('[data-dish-image]')
-    await expect(image).toHaveAttribute('src', src)
-    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0)
-    await cardAtRest(card)
-    const [box, frame] = [await image.boundingBox(), await image.locator('..').boundingBox()]
-    expect(box).toEqual(frame)
-    expect(await image.evaluate(img => getComputedStyle(img).objectFit)).toBe('cover')
-    await expect(card.getByText(badge)).toBeVisible()
-  }
-})
-
 test('a stored image that fails to load falls back to the Placeholder', async ({ page }) => {
   await signIn(page, ALLOWLISTED[2])
   await seedDish(page, { title: 'Verschwunden', imageUrl: '/images/dishes/00000000-0000-4000-8000-000000000000.png', sourceLink: TIKTOK, sourceKind: 'tiktok' })
@@ -391,64 +316,4 @@ test('a stored image that fails to load falls back to the Placeholder', async ({
   const card = page.getByRole('article', { name: 'Verschwunden' })
   await expect(card.locator('img[src="/placeholders/bowl-light.svg"]')).toBeVisible()
   await expect(card.locator('[data-dish-image]')).toHaveCount(0)
-})
-
-test('every Source kind gets its badge', async ({ page }) => {
-  await signIn(page, ALLOWLISTED[2])
-  const badges = [
-    ['Reel', 'instagram-reel', 'https://www.instagram.com/reel/C1a2b3c4d5e/', 'Insta'],
-    ['Post', 'instagram-post', 'https://www.instagram.com/p/C1a2b3c4d5e/', 'Insta'],
-    ['Short', 'youtube-short', 'https://www.youtube.com/shorts/aBcDeFgHiJk', 'YouTube'],
-    ['Pin', 'pinterest-pin', 'https://www.pinterest.com/pin/123/', 'Pin'],
-    ['Video', 'tiktok', TIKTOK, 'TikTok'],
-    ['Blog', 'blog', 'https://kochblog.example/b', 'Web'],
-    ['Seite', 'other', 'https://example.org/c', 'Web'],
-  ] as const
-  for (const [title, sourceKind, sourceLink] of badges) {
-    await seedDish(page, { title: `Badge ${title}`, sourceLink, sourceKind })
-  }
-  await gotoHydrated(page, '/')
-
-  for (const [title, , , badge] of badges) {
-    await expect(page.getByRole('article', { name: `Badge ${title}` }).locator('[data-source-badge]')).toHaveText(badge)
-  }
-})
-
-// Where each card's badge sits against its thumbnail, and how wide its
-// Source's name shows.
-async function badgesOnCards(page: Page) {
-  return page.locator('article[aria-label^="Badge "]').evaluateAll(cards => cards.map((card) => {
-    const badge = card.querySelector('[data-source-badge]')!
-    const thumb = badge.parentElement!.getBoundingClientRect()
-    const box = badge.getBoundingClientRect()
-    const name = badge.querySelector('[data-source-name]')!.getBoundingClientRect()
-    return {
-      title: card.getAttribute('aria-label'),
-      name: badge.textContent?.trim(),
-      inside: box.left >= thumb.left && box.right <= thumb.right && box.top >= thumb.top && box.bottom <= thumb.bottom,
-      nameWidth: name.width,
-    }
-  }))
-}
-
-test('desktop cards show only the badge\'s dot, inside the thumbnail; tablet cards the whole badge', async ({ page }) => {
-  await signIn(page, ALLOWLISTED[2])
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await gotoHydrated(page, '/')
-  await expect(page.getByRole('article', { name: 'Badge Reel' })).toBeVisible()
-  const desktop = await badgesOnCards(page)
-  expect(desktop).toHaveLength(7)
-  for (const badge of desktop) {
-    // The name stays there for screen readers, out of sight.
-    expect(badge, badge.title!).toMatchObject({ inside: true })
-    expect(badge.name, badge.title!).toMatch(/^(Insta|YouTube|Pin|TikTok|Web)$/)
-    expect(badge.nameWidth, badge.title!).toBeLessThanOrEqual(1)
-  }
-
-  await page.setViewportSize({ width: 1000, height: 900 })
-  const tablet = await badgesOnCards(page)
-  expect(tablet).toHaveLength(7)
-  for (const badge of tablet) {
-    expect(badge.nameWidth, badge.title!).toBeGreaterThan(10)
-  }
 })

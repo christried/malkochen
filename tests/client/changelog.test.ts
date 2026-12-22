@@ -1,8 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { de } from '../../app/strings/de'
-import { en } from '../../app/strings/en'
-import { it as italian } from '../../app/strings/it'
 import { newerVersion, parseChangelog, unseenReleases } from '../../shared/changelog'
 
 // The Changelog (CONTEXT.md, #354): three files in the Keep a Changelog
@@ -95,12 +92,6 @@ test('all three files parse, with the same Versions and dates, newest first', ()
 test('the app\'s version is the newest Version', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version?: string }
   expect(version ?? null).toBe(parsed[0]!.versions[0]?.version ?? null)
-})
-
-test('a Version\'s day carries its year, in each language', () => {
-  expect(de.changelog.date('2026-10-30')).toBe('30. Okt. 2026')
-  expect(en.changelog.date('2026-10-30')).toBe('30 Oct 2026')
-  expect(italian.changelog.date('2026-10-30')).toBe('30 ott 2026')
 })
 
 // The Versions the Changelog Popup lists (#406): every one newer than the

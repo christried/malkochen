@@ -88,7 +88,7 @@ html {
    as tokens.css.
    The app's name in the sign-in headline: its ink and its marker stroke
    (login.vue). The ink keeps WCAG AA (4.5:1) on --color-bg and on the
-   stroke (sign-in.spec.ts checks it). */
+   stroke. */
 :root {
   --color-neu-ink: #5a3300;
   --color-neu-accent: #F29B32;
@@ -118,7 +118,7 @@ html {
    tint"). A lane a Dish is dragged over fills more (BoardScreen). Muted text
    in a lane is pulled 30% toward the text colour (darker in light, lighter in
    dark), so it keeps WCAG AA (4.5:1) on every accent's tint; the Board's name
-   keeps it on the page (board-colour.spec.ts checks both). On phones a lane
+   keeps it on the page. On phones a lane
    has no fill of its own (#478): what is in it lies on the page, which wears
    the active Column's tint just as full, so muted text is pulled the same
    way there. Lanes are [data-lane], not .column, which other Column pictures
@@ -155,7 +155,7 @@ html {
    page does, also mid-swipe. Its name is in the ink that goes on an accent,
    the same in both themes, which is why dark fills it fuller still: the name
    keeps WCAG AA on every accent's fill, and the fill stands out from the
-   page behind it (several-boards.spec.ts checks both). Dark mode on phones
+   page behind it. Dark mode on phones
    (#478) is quieter: the dark surface with a little of that accent, darker
    than the page as the cards are, its name in the text colour and its pebble
    on surface-muted, so the active tab is what stands out. With every Column
@@ -458,8 +458,7 @@ html[data-theme-reveal="fade"] *::after {
    Reduced motion: the shadow only; and what would have grown shows a ring
    in the text colour instead (#206), which a focus ring replaces.
    Everything clickable reacts one of these ways, or with a tint of its own
-   (a menu's rows); a disabled control doesn't (affordances.spec.ts walks
-   them all). */
+   (a menu's rows); a disabled control doesn't. */
 @media (hover: hover) and (pointer: fine) {
   [data-dish-list] > li article,
   [data-dish-results] > li article {

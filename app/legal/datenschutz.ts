@@ -3,7 +3,7 @@ import type { LegalText } from './text'
 // The Datenschutzerklärung of malkochen (#391), as of 1.1.0 (review 4, #409). The German text
 // is the binding one; English and Italian are translations for information.
 // Each section is checked against the app (server/, shared/, app/), and each
-// of the three keeps the same sections in the same order (tests/client/legal.test.ts).
+// of the three keeps the same sections in the same order.
 // A translation for information; the German text above is the binding one.
 const english: LegalText = {
   language: 'en',

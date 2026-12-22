@@ -176,7 +176,7 @@ const titleCut = useTextCut(titleEl, () => props.dish.title)
    Above and before the first line nothing is cut, so its own accents keep
    their tops. The lines cut off are clipped (not hidden), so that they
    don't make the lane scrollable either. Recheck these numbers if the font
-   changes; dish-card-title.spec.ts catches a third line showing. A title of
+   changes. A title of
    one line keeps the room of two, so the meta line and the Board's buttons
    are in the same place on every card. */
 .title {
