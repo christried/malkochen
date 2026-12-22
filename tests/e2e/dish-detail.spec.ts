@@ -27,9 +27,13 @@ async function openDetail(page: Page, title: string) {
   return detail
 }
 
-// Where the detail sits once it has finished moving in, in whole pixels.
+// Where the detail sits once it has finished moving in, in whole pixels. Its
+// contents move too, and for longer than itself: after the morph they rise, and
+// its buttons pop in last. Loops and what follows the scrolling never finish.
 async function settledBox(detail: Locator) {
-  await detail.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)))
+  await detail.evaluate(el => Promise.all(el.getAnimations({ subtree: true })
+    .filter(a => a.timeline instanceof DocumentTimeline && Number.isFinite(a.effect?.getComputedTiming().endTime))
+    .map(a => a.finished)))
   const box = await detail.boundingBox()
   return box && Object.fromEntries(Object.entries(box).map(([k, v]) => [k, Math.round(v)]))
 }
