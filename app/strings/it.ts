@@ -933,7 +933,7 @@ export const it: Strings = {
     // From an ISO time.
     askedLine: (at: string) => `La tua richiesta del ${dayInFull(new Date(at))} è arrivata. Non devi fare altro.`,
     on: 'Attivo',
-    onLine: 'Il Trova ricette è attivo per te. Quando cerca una ricetta, la caption e il testo della pagina collegata vanno ad Anthropic.',
+    onLine: 'Il Trova ricette è attivo per te. Quando cerca una ricetta, la caption e la ricetta o il testo della pagina vanno ad Anthropic. La ricevi nella tua lingua.',
     privacyLink: 'Di più nell’informativa sulla privacy',
     askFailed: failed,
     admin: {

@@ -102,11 +102,11 @@ test('asking again changes nothing and sends no second email', async () => {
 
 test('the email is in the Operator\'s language', async () => {
   const operator = await signIn(OPERATOR)
-  expect((await operator.fetch('/api/me/language', json({ language: 'it' }))).status).toBe(200)
+  expect((await operator.fetch('/api/me/language', json({ language: 'en' }))).status).toBe(200)
   try {
     await ask(await signIn(MCCARTHY, { name: 'John' }))
     const [mail] = emailsToOperator()
-    expect(mail!.subject).toBe('John chiede il Trova ricette')
+    expect(mail!.subject).toBe('John is asking for the Recipe Finder')
   }
   finally {
     await operator.fetch('/api/me/language', json({ language: 'auto' }))

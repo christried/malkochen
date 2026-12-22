@@ -8,7 +8,7 @@ import type { AchievementLevel } from '../utils/achievement'
 import type { EventGroup, SourceColumn } from '../../shared/admin'
 import type { DishField, EventKind } from '../../shared/event-kinds'
 import type { SectionKind } from '../../shared/changelog'
-import type { LanguageChoice } from '../../shared/language'
+import type { Language } from '../../shared/language'
 import type { Placeholder } from '../../shared/placeholders'
 import type { SourceBadgeKind } from '../../shared/source-badge'
 import type { SourceKind } from '../../server/source-lookup'
@@ -1008,13 +1008,14 @@ export const de = {
     close: 'Einstellungen schließen',
     account: 'Konto',
     language: 'Sprache',
-    // Each language named in itself, the same in every language.
+    // Each language named in itself, the same in every language; Italian is
+    // kept, but not offered (shared/language.ts).
     languages: {
       auto: 'Automatisch',
       de: 'Deutsch',
       en: 'English',
       it: 'Italiano',
-    } satisfies Record<LanguageChoice, string>,
+    } satisfies Record<'auto' | Language, string>,
     languageFailed: 'Das hat nicht geklappt. Versuch es gleich noch mal.',
     signOut: 'Abmelden',
     // Your own Profile Picture, shown instead of your Google photo.
@@ -1124,7 +1125,7 @@ export const de = {
     // From an ISO time.
     askedLine: (at: string) => `Deine Anfrage vom ${dayInFull(new Date(at))} ist angekommen. Mehr musst du nicht tun.`,
     on: 'Eingeschaltet',
-    onLine: 'Der Rezeptfinder ist für dich eingeschaltet. Wenn er ein Rezept sucht, gehen die Caption und der Text der verlinkten Seite an Anthropic.',
+    onLine: 'Der Rezeptfinder ist für dich eingeschaltet. Wenn er ein Rezept sucht, gehen die Caption und das Rezept oder der Text der Seite an Anthropic. Du bekommst es in deiner Sprache.',
     privacyLink: 'Mehr dazu im Datenschutz',
     askFailed: 'Das hat nicht geklappt. Versuch es gleich noch mal.',
     admin: {

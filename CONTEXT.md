@@ -133,7 +133,7 @@ What a Dish says about how it's made ("Rezept"): its Ingredients and its Steps. 
 _Avoid_: Recipe for the Dish itself, instructions, method
 
 **Ingredient**:
-One line of a Recipe, as plain text the way it was written ("200 g Mehl"). malkochen doesn't know its amount or unit.
+One line of a Recipe, as plain text ("200 g Mehl"). malkochen doesn't know its amount or unit.
 _Avoid_: Item, product, component
 
 **Step**:
@@ -141,7 +141,7 @@ One thing to do in a Recipe, as plain text, in a numbered order ("Schritt").
 _Avoid_: Instruction, direction, stage
 
 **Recipe Finder**:
-malkochen finding a Dish's Recipe by itself ("Rezeptfinder"), from a food blog's recipe, the Caption or a page the Caption links to. Only for the few users the Operator switched it on for (ADR 0013); it takes what's written, adds nothing of its own, never replaces a Recipe that has anything in it, and says "Kein Rezept gefunden" when it finds nothing.
+malkochen finding a Dish's Recipe by itself ("Rezeptfinder"), from a food blog's recipe, the Caption or a page the Caption links to, in the language of the Member who asked: a Recipe in another one is translated, its amounts and units left as written. Only for the few users the Operator switched it on for (ADR 0013); it adds nothing of its own, never replaces a Recipe that has anything in it, and says "Kein Rezept gefunden" when it finds nothing.
 _Avoid_: Allowlist (that's for signing up), AI recipe, auto recipe, import
 
 **Dish Link**:

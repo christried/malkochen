@@ -36,7 +36,9 @@ test('a new Board\'s Columns are in the language of the browser that created it'
   const clarke = await signIn(CLARKE)
 
   expect(columns(await newBoard(speaking(clarke, 'en-GB,en;q=0.9')))).toEqual([['Ideas', 'What do you fancy?'], ['This week', 'Coming up.'], ['Cooked', null]])
-  expect(columns(await newBoard(speaking(clarke, 'it-CH')))).toEqual([['Idee', 'Cosa ti va?'], ['Questa settimana', 'In programma.'], ['Cucinati', null]])
+  expect(columns(await newBoard(speaking(clarke, 'de-CH')))).toEqual([['Ideen', 'Worauf hast du Lust?'], ['Diese Woche', 'Das steht an.'], ['Gekocht', null]])
+  // Italian, no longer offered (#535): the next language the browser asks for.
+  expect(columns(await newBoard(speaking(clarke, 'it-CH,de;q=0.8')))[0]).toEqual(['Ideen', 'Worauf hast du Lust?'])
   // A language malkochen doesn't speak: English.
   expect(columns(await newBoard(speaking(clarke, 'fr-FR,fr')))[0]).toEqual(['Ideas', 'What do you fancy?'])
 })
@@ -45,10 +47,10 @@ test('the creator\'s chosen language beats their browser\'s; Boards made before 
   const holberton = await signIn(HOLBERTON)
   const before = await newBoard(holberton)
 
-  await choose(holberton, 'it')
-  const after = await newBoard(speaking(holberton, 'en'))
+  await choose(holberton, 'en')
+  const after = await newBoard(speaking(holberton, 'de'))
 
-  expect(columns(after)[0]).toEqual(['Idee', 'Cosa ti va?'])
+  expect(columns(after)[0]).toEqual(['Ideas', 'What do you fancy?'])
   expect(columns(await boardOf(holberton, before.id))[0]).toEqual(['Ideen', 'Worauf hast du Lust?'])
   await choose(holberton, 'auto')
 })
@@ -68,7 +70,6 @@ test('the Username rules answer in the caller\'s language', async () => {
   const message = async (res: Response) => (await res.json() as { data: { message: string } }).data.message
 
   expect(await message(await rename(speaking(clarke, 'en'), 'x'))).toBe('At least 2 characters.')
-  expect(await message(await rename(speaking(clarke, 'it'), 'x'))).toBe('Almeno 2 caratteri.')
   expect(await message(await rename(clarke, 'x'))).toBe('Mindestens 2 Zeichen.')
 })
 
@@ -79,6 +80,5 @@ test('someone without a Username yet shows in the caller\'s language', async () 
   expect((await nameless.fetch(`/api/invites/${board.inviteToken}/join`, { method: 'POST' })).status).toBe(200)
 
   expect((await boardOf(speaking(holberton, 'en'), board.id)).members.map(m => m.name)).toContain('New here')
-  expect((await boardOf(speaking(holberton, 'it'), board.id)).members.map(m => m.name)).toContain('Nuovo arrivo')
   expect((await boardOf(holberton, board.id)).members.map(m => m.name)).toContain('Neu dabei')
 })

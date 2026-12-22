@@ -21,7 +21,7 @@
 // in the device store (app/board/device-store.ts), and this worker never
 // sees what is in them.
 // Bump VERSION when offline.html, the shell or what is precached changes.
-const VERSION = 'offline-v14'
+const VERSION = 'offline-v15'
 // Built files, and images. Their names stay across versions: what they hold
 // is fetched by its own name or hash. The app deletes IMAGES itself when the
 // user signs out (app/plugins/device.client.ts).

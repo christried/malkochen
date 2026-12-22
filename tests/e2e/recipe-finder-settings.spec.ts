@@ -62,7 +62,7 @@ test('a user asks for the Recipe Finder, the Operator switches it on, and the us
     sheet = await openUserSettings(page)
     section = sheet.getByRole('region', { name: 'Rezeptfinder' })
     await expect(section.getByText('Eingeschaltet', { exact: true })).toBeVisible()
-    await expect(section).toContainText('gehen die Caption und der Text der verlinkten Seite an Anthropic')
+    await expect(section).toContainText('gehen die Caption und das Rezept oder der Text der Seite an Anthropic')
     await expect(section.getByRole('link', { name: 'Mehr dazu im Datenschutz' })).toHaveAttribute('href', '/datenschutz')
     await expect(section.getByRole('switch')).toHaveCount(0)
     await expect(section.getByRole('button')).toHaveCount(0)

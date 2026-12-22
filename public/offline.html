@@ -155,9 +155,11 @@
         retry: 'Riprova',
       },
     }
-    // As shared/language.ts chooses for "auto".
+    // As shared/language.ts chooses for "auto", from the languages it offers:
+    // Italian is kept above but not among them (#535).
+    var OFFERED = ['de', 'en']
     var language = (navigator.languages || [navigator.language || '']).map(function (tag) { return tag.split('-')[0].toLowerCase() })
-      .filter(function (primary) { return TEXTS[primary] })[0] || 'en'
+      .filter(function (primary) { return OFFERED.indexOf(primary) !== -1 })[0] || 'en'
     var texts = TEXTS[language]
     document.documentElement.lang = language
     document.querySelectorAll('[data-text]').forEach(function (element) { element.textContent = texts[element.getAttribute('data-text')] })

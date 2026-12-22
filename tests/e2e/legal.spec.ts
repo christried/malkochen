@@ -31,11 +31,13 @@ test('?lang=en opens the English Datenschutz, and its link leads back to the Ger
   await expect(page).toHaveURL(/\?lang=de$/)
 })
 
-test('the Datenschutz switches to the Italian text from the language switcher', async ({ page }) => {
-  await gotoHydrated(page, '/datenschutz')
+test('the Datenschutz switches between German and English; Italian is not offered, nor opened by its old link (#535)', async ({ page }) => {
+  await gotoHydrated(page, '/datenschutz?lang=it')
 
-  await page.getByRole('link', { name: 'Italiano' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Informativa sulla privacy')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Datenschutzerklärung')
+  await expect(page.getByRole('link', { name: 'Italiano' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy')
 })
 
 test('the sign-in screen links to the Impressum and the Datenschutz in malkochen', async ({ page }) => {

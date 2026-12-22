@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { chooseLanguage, type Language } from '../../shared/language'
+import { chooseLanguage, type OfferedLanguage } from '../../shared/language'
 import type { SessionUser } from './auth'
 
 declare module 'h3' {
@@ -19,7 +19,7 @@ export function requireUser(event: H3Event): SessionUser {
 // The language the server writes in for whoever made the request (#328):
 // the signed-in user's choice under Sprache, else what their browser asks
 // for, else English. Signed out, the browser alone.
-export function callerLanguage(event: H3Event): Language {
+export function callerLanguage(event: H3Event): OfferedLanguage {
   return chooseLanguage(event.context.user?.language, getRequestHeader(event, 'accept-language'))
 }
 

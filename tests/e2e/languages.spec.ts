@@ -76,18 +76,18 @@ test.describe('with an English browser', () => {
   })
 })
 
+// Italian is no longer offered (#535).
 test.describe('with an Italian browser', () => {
   test.use({ locale: 'it-CH' })
 
-  test('with "Automatisch", the Board is in Italian (#327)', async ({ page }) => {
+  test('malkochen is in English, on the Offline page too', async ({ page }) => {
     await signIn(page, HOPPER)
     await gotoHydrated(page, '/')
 
-    await expect(page.locator('html')).toHaveAttribute('lang', 'it')
-    await expect(page.getByRole('button', { name: 'Aggiungi un piatto' })).toBeVisible()
-    // Still "Automatisch", in its Italian name.
-    const sheet = await openUserSettings(page, 'Impostazioni')
-    await expect(sheet.getByRole('radiogroup', { name: 'Lingua' }).getByRole('radio', { name: 'Automatica' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.getByRole('button', { name: 'Add dish' })).toBeVisible()
+    await page.goto('/offline.html')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   })
 })
 
@@ -102,7 +102,7 @@ test('picking English in Your Settings changes the Board at once, without a relo
   await signIn(page, BARTIK)
   const sheet = await openUserSettings(page)
   const language = sheet.getByRole('radiogroup', { name: 'Sprache' })
-  await expect(language.getByRole('radio')).toHaveText(['Automatisch', 'Deutsch', 'English', 'Italiano'])
+  await expect(language.getByRole('radio')).toHaveText(['Automatisch', 'Deutsch', 'English'])
   await expect(language.getByRole('radio', { name: 'Automatisch' })).toHaveAttribute('aria-checked', 'true')
   // Gone if the page loads again.
   await page.evaluate(() => ((window as { stayed?: boolean }).stayed = true))
@@ -135,25 +135,6 @@ test('picking English in Your Settings changes the Board at once, without a relo
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
 })
 
-test('picking Italiano in Your Settings shows the Board in Italian at once, and the next visit too (#327)', async ({ page }) => {
-  await signIn(page, PAYNE)
-  const sheet = await openUserSettings(page)
-
-  await sheet.getByRole('radiogroup', { name: 'Sprache' }).getByRole('radio', { name: 'Italiano' }).click()
-
-  const italian = settingsSheet(page, 'Impostazioni')
-  await expect(italian.getByRole('radiogroup', { name: 'Lingua' }).getByRole('radio', { name: 'Italiano' })).toHaveAttribute('aria-checked', 'true')
-  await expect(italian.getByRole('heading', { name: 'Aspetto' })).toBeVisible()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'it')
-  await italian.getByRole('button', { name: 'Chiudi le impostazioni' }).click()
-  await expect(page.getByRole('button', { name: 'Aggiungi un piatto' })).toBeVisible()
-
-  // Kept on the user: the next visit is in Italian from the server's render.
-  await gotoHydrated(page, '/')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'it')
-  await expect(page.getByRole('button', { name: 'Aggiungi un piatto' })).toBeVisible()
-})
-
 // Each choice's label against its button, and the highlight (the picker's
 // thumb) against the chosen one, in whole pixels.
 async function pickerLayout(group: Locator) {
@@ -168,7 +149,7 @@ async function pickerLayout(group: Locator) {
   })
 }
 
-test('on a 360px phone, all four choices fit, in German and Italian, and the highlight sits under the chosen one (#327)', async ({ page }) => {
+test('on a 360px phone, all choices fit, in German and English, and the highlight sits under the chosen one (#327)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await signIn(page, PAYNE)
   // Whatever the test before left: Automatisch, in this German browser.
@@ -181,15 +162,15 @@ test('on a 360px phone, all four choices fit, in German and Italian, and the hig
   let layout = await pickerLayout(german)
   expect(layout.thumb).toEqual(layout.chosen)
 
-  await german.getByRole('radio', { name: 'Italiano' }).click()
-  const italian = settingsSheet(page, 'Impostazioni').getByRole('radiogroup', { name: 'Lingua' })
-  await expect(italian.getByRole('radio', { name: 'Italiano' })).toHaveAttribute('aria-checked', 'true')
+  await german.getByRole('radio', { name: 'English' }).click()
+  const english = settingsSheet(page, 'Settings').getByRole('radiogroup', { name: 'Language' })
+  await expect(english.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true')
 
   // Once the highlight has slid over.
   await expect.poll(async () => {
-    const { thumb, chosen } = await pickerLayout(italian)
+    const { thumb, chosen } = await pickerLayout(english)
     return thumb.join() === chosen.join()
   }).toBe(true)
-  layout = await pickerLayout(italian)
+  layout = await pickerLayout(english)
   expect(layout.cutOff).toEqual([])
 })

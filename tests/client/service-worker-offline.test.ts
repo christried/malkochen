@@ -153,14 +153,14 @@ async function installed(files: Record<string, string | Response> = { '/offline.
 test('installing keeps the Offline page, the app shell and the Placeholder Images', async () => {
   const sw = await installed()
 
-  const kept = sw.store.urls('offline-v14')
+  const kept = sw.store.urls('offline-v15')
   expect(kept).toEqual(expect.arrayContaining(['/offline.html', '/app-shell', '/clips/offline-light.svg', '/placeholders/pasta-light.svg', '/placeholders/eintopf-dark.svg']))
 })
 
 test('the Placeholder Images it keeps are those in public/placeholders', async () => {
   const sw = await installed()
 
-  const kept = sw.store.urls('offline-v14').filter(url => url.startsWith('/placeholders/')).map(url => url.replace('/placeholders/', '')).sort()
+  const kept = sw.store.urls('offline-v15').filter(url => url.startsWith('/placeholders/')).map(url => url.replace('/placeholders/', '')).sort()
   expect(kept).toEqual(readdirSync('public/placeholders').sort())
 })
 
@@ -169,21 +169,21 @@ test('an app shell that can\'t be had does not fail the install', async () => {
 
   await sw.install()
 
-  expect(sw.store.urls('offline-v14')).toContain('/offline.html')
-  expect(sw.store.urls('offline-v14')).not.toContain('/app-shell')
+  expect(sw.store.urls('offline-v15')).toContain('/offline.html')
+  expect(sw.store.urls('offline-v15')).not.toContain('/app-shell')
 })
 
 test('activating deletes the caches of older versions, and keeps the current ones', async () => {
   const sw = await installed()
   const keep = await sw.store.api.open('images-v1')
   await keep.put('/images/a.jpg', new Response('a'))
-  await (await sw.store.api.open('offline-v13')).put('/offline.html', new Response('old'))
+  await (await sw.store.api.open('offline-v14')).put('/offline.html', new Response('old'))
   await (await sw.store.api.open('something-else')).put('/x', new Response('x'))
 
   await sw.activate()
 
-  expect(await sw.store.api.keys()).toEqual(expect.arrayContaining(['offline-v14', 'images-v1']))
-  expect(await sw.store.api.keys()).not.toContain('offline-v13')
+  expect(await sw.store.api.keys()).toEqual(expect.arrayContaining(['offline-v15', 'images-v1']))
+  expect(await sw.store.api.keys()).not.toContain('offline-v14')
   expect(await sw.store.api.keys()).not.toContain('something-else')
   expect(sw.claimed.value).toBe(true)
 })

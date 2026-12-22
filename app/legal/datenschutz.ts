@@ -57,7 +57,7 @@ const english: LegalText = {
       blocks: [
         'After your first sign-in you choose a **Username**. It is the only name the application shows of you; the name from your Google account is stored but not shown to others. Only you see your e-mail address.',
         'People on the fixed access list can sign up, and, as long as the operator has **Open Sign-up** switched on, anyone with a confirmed Google account or an e-mail address. Anyone who already has an account still signs in when Open Sign-up is switched off again. The access list and the switch serve only to control access; the legal basis is Art. 6(1)(f) GDPR (legitimate interest in protection against unauthorised access).',
-        'In your settings we store your **language** ("Automatic", or German, English, Italian). With "Automatic", malkochen follows your browser; the language your browser last reported is kept for e-mails and push notifications when you are not in the application. We also store up to which Tour version you have gone through the introduction, and the last version of "What\'s new" you have seen, so that your settings can show what is new. The legal basis is Art. 6(1)(b) GDPR.',
+        'In your settings we store your **language** ("Automatic", German or English). With "Automatic", malkochen follows your browser; the language your browser last reported is kept for e-mails and push notifications when you are not in the application. We also store up to which Tour version you have gone through the introduction, and the last version of "What\'s new" you have seen, so that your settings can show what is new. The legal basis is Art. 6(1)(b) GDPR.',
       ],
     },
     {
@@ -178,7 +178,7 @@ const english: LegalText = {
     {
       heading: '20. Recipe Finder (Anthropic)',
       blocks: [
-        'If the operator has switched the **Recipe Finder** on for you, malkochen looks for the recipe of a dish that has a source link: shortly after you add such a dish, and when you tap "Find recipe" on a dish without a recipe. The server first reads the page of the source link for recipe data (section 15). If it finds none, the description of the post and the text of a page the description points to go to **Anthropic** (Anthropic, PBC, San Francisco, USA). Anthropic\'s language model Claude finds the ingredients and steps in it, which then stand in the dish\'s recipe and are visible to all members of the board (section 11). Nothing about you or your board goes with it, neither your name or e-mail address nor the name of the board, the title of the dish or the source link.',
+        'If the operator has switched the **Recipe Finder** on for you, malkochen looks for the recipe of a dish that has a source link: shortly after you add such a dish, and when you tap "Find recipe" on a dish without a recipe. The server first reads the page of the source link for recipe data (section 15). If it finds none, the description of the post and the text of a page the description points to go to **Anthropic** (Anthropic, PBC, San Francisco, USA). If it finds some, on this page or on the one the description points to, the ingredients and steps found go to Anthropic. Anthropic\'s language model Claude finds the ingredients and steps in a text and translates them into your language where they are in another one. They then stand in the dish\'s recipe and are visible to all members of the board (section 11). Apart from the language the recipe is to be in (German or English), nothing about you or your board goes with it, neither your name or e-mail address nor the name of the board, the title of the dish or the source link.',
         'The purpose is to fill in the dish\'s recipe. The legal basis is Art. 6(1)(b) GDPR, as you trigger the search yourself. For transfers to the USA see section 24. For everyone else, nothing is sent to Anthropic.',
       ],
     },
@@ -254,7 +254,7 @@ const english: LegalText = {
     {
       heading: '30. Changes and status',
       blocks: [
-        'This privacy policy is adapted when the application or the legal situation changes; the version published here applies. Status: November 2026.',
+        'This privacy policy is adapted when the application or the legal situation changes; the version published here applies. Status: December 2026.',
       ],
     },
   ],
@@ -313,7 +313,7 @@ const italian: LegalText = {
       blocks: [
         'Dopo il primo accesso scegliete un **nome utente**. È l\'unico nome che l\'applicazione mostra di voi; il nome del vostro account Google viene memorizzato ma non mostrato ad altri. Solo voi vedete il vostro indirizzo e-mail.',
         'Possono accedere le persone presenti nella lista di accesso fissa e, finché il gestore ha attivato la **registrazione aperta (Open Sign-up)**, ogni persona con un account Google confermato o un indirizzo e-mail. Chi ha già un account accede anche quando la registrazione aperta viene disattivata. La lista di accesso e l\'interruttore servono solo al controllo degli accessi; la base giuridica è l\'art. 6, par. 1, lett. f) GDPR (interesse legittimo alla protezione da accessi non autorizzati).',
-        'Nelle vostre impostazioni memorizziamo la vostra **lingua** ("Automatica", oppure tedesco, inglese, italiano). Con "Automatica" malkochen segue il vostro browser; la lingua indicata dal browser per ultima viene conservata per le e-mail e le notifiche push quando non siete nell\'applicazione. Memorizziamo inoltre fino a quale versione del Tour avete seguito l\'introduzione e l\'ultima versione di "Novità" che avete visto, affinché le vostre impostazioni possano mostrare cosa è nuovo. La base giuridica è l\'art. 6, par. 1, lett. b) GDPR.',
+        'Nelle vostre impostazioni memorizziamo la vostra **lingua** ("Automatica", tedesco o inglese). Con "Automatica" malkochen segue il vostro browser; la lingua indicata dal browser per ultima viene conservata per le e-mail e le notifiche push quando non siete nell\'applicazione. Memorizziamo inoltre fino a quale versione del Tour avete seguito l\'introduzione e l\'ultima versione di "Novità" che avete visto, affinché le vostre impostazioni possano mostrare cosa è nuovo. La base giuridica è l\'art. 6, par. 1, lett. b) GDPR.',
       ],
     },
     {
@@ -434,7 +434,7 @@ const italian: LegalText = {
     {
       heading: '20. Trova ricette (Anthropic)',
       blocks: [
-        'Se il gestore ha attivato per voi il **Trova ricette**, malkochen cerca la ricetta di un piatto che ha un link di origine: poco dopo che avete aggiunto un piatto del genere, e quando toccate "Trova ricetta" su un piatto senza ricetta. Il server legge per prima la pagina del link di origine in cerca di dati di ricetta (sezione 15). Se non ne trova, la descrizione del post e il testo di una pagina a cui la descrizione rimanda vanno ad **Anthropic** (Anthropic, PBC, San Francisco, USA). Il modello linguistico Claude di Anthropic vi trova gli ingredienti e i passaggi, che finiscono nella ricetta del piatto e sono visibili a tutti i membri della board (sezione 11). Con il testo non viene inviato nulla su di voi o sulla vostra board, né il vostro nome o indirizzo e-mail, né il nome della board, il titolo del piatto o il link di origine.',
+        'Se il gestore ha attivato per voi il **Trova ricette**, malkochen cerca la ricetta di un piatto che ha un link di origine: poco dopo che avete aggiunto un piatto del genere, e quando toccate "Trova ricetta" su un piatto senza ricetta. Il server legge per prima la pagina del link di origine in cerca di dati di ricetta (sezione 15). Se non ne trova, la descrizione del post e il testo di una pagina a cui la descrizione rimanda vanno ad **Anthropic** (Anthropic, PBC, San Francisco, USA). Se ne trova, su questa pagina o su quella a cui la descrizione rimanda, vanno ad Anthropic gli ingredienti e i passaggi trovati. Il modello linguistico Claude di Anthropic trova in un testo gli ingredienti e i passaggi e li traduce nella vostra lingua se sono in un\'altra. Questi finiscono poi nella ricetta del piatto e sono visibili a tutti i membri della board (sezione 11). A parte la lingua in cui deve essere la ricetta (tedesco o inglese), non viene inviato nulla su di voi o sulla vostra board, né il vostro nome o indirizzo e-mail, né il nome della board, il titolo del piatto o il link di origine.',
         'Lo scopo è compilare la ricetta del piatto. La base giuridica è l\'art. 6, par. 1, lett. b) GDPR, perché la ricerca la avviate voi stessi. Per il trasferimento negli USA vedi la sezione 24. Per tutte le altre persone non viene inviato nulla ad Anthropic.',
       ],
     },
@@ -510,7 +510,7 @@ const italian: LegalText = {
     {
       heading: '30. Modifiche e stato',
       blocks: [
-        'La presente informativa sulla privacy viene adeguata quando cambiano l\'applicazione o la situazione giuridica; vale la versione pubblicata qui. Stato: novembre 2026.',
+        'La presente informativa sulla privacy viene adeguata quando cambiano l\'applicazione o la situazione giuridica; vale la versione pubblicata qui. Stato: dicembre 2026.',
       ],
     },
   ],
@@ -569,7 +569,7 @@ export const datenschutz: LegalText[] = [
         blocks: [
           'Nach der ersten Anmeldung wählen Sie einen **Benutzernamen**. Er ist der einzige Name, den die Anwendung von Ihnen anzeigt; Ihr Name aus dem Google-Konto wird gespeichert, aber anderen nicht angezeigt. Ihre E-Mail-Adresse sehen nur Sie selbst.',
           'Anmelden können sich Personen, die auf der festen Zugangsliste stehen, und, solange der Betreiber die **offene Anmeldung (Open Sign-up)** eingeschaltet hat, jede Person mit einem bestätigten Google-Konto oder einer E-Mail-Adresse. Wer schon ein Konto hat, meldet sich auch dann an, wenn die offene Anmeldung wieder ausgeschaltet ist. Die Zugangsliste und der Schalter dienen allein der Zugangskontrolle; Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am Schutz vor unberechtigtem Zugriff).',
-          'In Ihren Einstellungen speichern wir Ihre **Sprache** („Automatisch“ oder Deutsch, Englisch, Italienisch). Bei „Automatisch“ folgt malkochen Ihrem Browser; die Sprache, die Ihr Browser zuletzt angab, merken wir uns für E-Mails und Push-Benachrichtigungen, wenn Sie gerade nicht in der Anwendung sind. Außerdem speichern wir, bis zu welcher Tour-Version Sie die Einführung durchgeklickt haben, und die zuletzt angesehene Version von „Was ist neu“, damit Ihre Einstellungen anzeigen, was neu ist. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.',
+          'In Ihren Einstellungen speichern wir Ihre **Sprache** („Automatisch“, Deutsch oder Englisch). Bei „Automatisch“ folgt malkochen Ihrem Browser; die Sprache, die Ihr Browser zuletzt angab, merken wir uns für E-Mails und Push-Benachrichtigungen, wenn Sie gerade nicht in der Anwendung sind. Außerdem speichern wir, bis zu welcher Tour-Version Sie die Einführung durchgeklickt haben, und die zuletzt angesehene Version von „Was ist neu“, damit Ihre Einstellungen anzeigen, was neu ist. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.',
         ],
       },
       {
@@ -690,7 +690,7 @@ export const datenschutz: LegalText[] = [
       {
         heading: '20. Rezeptfinder (Anthropic)',
         blocks: [
-          'Hat der Betreiber für Sie den **Rezeptfinder** eingeschaltet, sucht malkochen zu einem Gericht mit Quell-Link das Rezept: kurz nachdem Sie ein solches Gericht hinzugefügt haben, und wenn Sie bei einem Gericht ohne Rezept auf „Rezept finden“ tippen. Dabei liest der Server zuerst die Seite des Quell-Links nach Rezeptdaten (Abschnitt 15). Findet er dort keine, gehen die Beschreibung des Beitrags und der Text einer Seite, auf die die Beschreibung verweist, an **Anthropic** (Anthropic, PBC, San Francisco, USA). Das Sprachmodell Claude von Anthropic findet darin die Zutaten und Schritte, die dann im Rezept des Gerichts stehen und für alle Mitglieder des Boards sichtbar sind (Abschnitt 11). Dabei geht nichts über Sie oder Ihr Board mit, weder Ihr Name oder Ihre E-Mail-Adresse noch der Name des Boards, der Titel des Gerichts oder der Quell-Link.',
+          'Hat der Betreiber für Sie den **Rezeptfinder** eingeschaltet, sucht malkochen zu einem Gericht mit Quell-Link das Rezept: kurz nachdem Sie ein solches Gericht hinzugefügt haben, und wenn Sie bei einem Gericht ohne Rezept auf „Rezept finden“ tippen. Dabei liest der Server zuerst die Seite des Quell-Links nach Rezeptdaten (Abschnitt 15). Findet er dort keine, gehen die Beschreibung des Beitrags und der Text einer Seite, auf die die Beschreibung verweist, an **Anthropic** (Anthropic, PBC, San Francisco, USA). Findet er welche, auf dieser Seite oder auf der, auf die die Beschreibung verweist, gehen die gefundenen Zutaten und Schritte an Anthropic. Das Sprachmodell Claude von Anthropic findet in einem Text die Zutaten und Schritte und übersetzt sie in Ihre Sprache, wenn sie in einer anderen stehen. Sie stehen dann im Rezept des Gerichts und sind für alle Mitglieder des Boards sichtbar (Abschnitt 11). Außer der Sprache, in der das Rezept stehen soll (Deutsch oder Englisch), geht dabei nichts über Sie oder Ihr Board mit, weder Ihr Name oder Ihre E-Mail-Adresse noch der Name des Boards, der Titel des Gerichts oder der Quell-Link.',
           'Zweck ist, das Rezept des Gerichts auszufüllen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, da Sie die Suche selbst auslösen. Zur Übermittlung in die USA siehe Abschnitt 24. Für alle anderen Personen wird nichts an Anthropic gesendet.',
         ],
       },
@@ -766,7 +766,7 @@ export const datenschutz: LegalText[] = [
       {
         heading: '30. Änderungen und Stand',
         blocks: [
-          'Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: November 2026.',
+          'Diese Datenschutzerklärung wird angepasst, wenn sich die Anwendung oder die Rechtslage ändert; es gilt die jeweils hier veröffentlichte Fassung. Stand: Dezember 2026.',
         ],
       },
     ],

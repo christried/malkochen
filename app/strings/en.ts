@@ -916,7 +916,7 @@ export const en: Strings = {
     // From an ISO time.
     askedLine: (at: string) => `Your request from ${dayInFull(new Date(at))} has arrived. There is nothing more you need to do.`,
     on: 'Switched on',
-    onLine: 'The Recipe Finder is switched on for you. When it looks for a recipe, the caption and the text of the linked page go to Anthropic.',
+    onLine: 'The Recipe Finder is switched on for you. When it looks for a recipe, the caption and the recipe or the text of the page go to Anthropic. You get it in your language.',
     privacyLink: 'More in the privacy policy',
     askFailed: failed,
     admin: {
