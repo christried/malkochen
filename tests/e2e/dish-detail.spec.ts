@@ -301,13 +301,20 @@ test('the read-only Dish morphs into its fields one after another, and back', as
   await gotoHydrated(page, '/')
   const detail = await openDetail(page, 'Pfeiltasten')
 
+  await settledBox(detail)
+
+  // Slowed, so the first field is still on its way when the test looks.
+  let normalSpeed = await slowAnimations(page)
   await detail.getByRole('button', { name: 'Bearbeiten' }).click()
   await expectFieldsMorphing(detail)
+  await normalSpeed()
   await expect(detail.getByLabel('Titel')).toBeFocused()
 
   // Leaving reverses it: the fields morph back into the read-only Dish.
+  normalSpeed = await slowAnimations(page)
   await page.keyboard.press('Escape')
   await expectFieldsMorphing(detail)
+  await normalSpeed()
   await expect(detail.getByRole('button', { name: 'Bearbeiten' })).toBeFocused()
 })
 
