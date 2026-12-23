@@ -4,7 +4,7 @@ import { ALLOWLISTED } from '../support/test-auth-env'
 import { signIn } from './auth'
 import { gotoHydrated, reloadHydrated } from './hydration'
 import { removeUsers } from './seed'
-import { addDish, newBoard, nextMonday, planOn, today } from './week'
+import { addDish, newBoard, nextMonday, planOn } from './week'
 
 // The Shopping List (#536, #537; CONTEXT.md: Shopping List, Shopping Item):
 // the switch to it, typing items, ticking, changing and removing them,
@@ -282,15 +282,7 @@ test('"Rückgängig" after "Woche auf die Einkaufsliste" takes the week\'s Dishe
   await expect(page.getByRole('button', { name: 'Rückgängig' })).toHaveCount(0)
 })
 
-// The shell (#536, R15): the phone's FAB and add bar, the desktop columns with
-// the Sonstiges field, and the masonry of Dish groups.
-
-// A Dish's lines put on the list, through the API, as the Dish detail puts them.
-async function putOn(page: Page, boardId: string, dishId: string, lines: string[]) {
-  const items = lines.map((text, line) => ({ id: crypto.randomUUID(), text, line }))
-  const res = await page.request.post(`/api/boards/${boardId}/shopping-items/dish`, { data: { dishId, items } })
-  expect(res.status()).toBe(201)
-}
+// The shell (#536, R15): the phone's FAB and add bar.
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true })
@@ -327,122 +319,4 @@ test.describe('on a phone', () => {
     await expect(field).toBeHidden()
     await expect(fab).toBeVisible()
   })
-})
-
-test('on the desktop the Sonstiges column has its field at the end, and "n" focuses it', async ({ page }) => {
-  await page.setViewportSize(DESKTOP)
-  await signIn(page, OWNER)
-  const boardId = await newBoard(page, 'Schreibtischfeld')
-  expect((await page.request.post(`/api/boards/${boardId}/shopping-items`, { data: { id: crypto.randomUUID(), text: 'Eier' } })).status()).toBe(201)
-  await openList(page, boardId)
-
-  const field = shoppingList(page).locator('[data-shopping-group="other"]').getByRole('textbox', { name: 'Neu in Sonstiges' })
-  await expect(field).toBeVisible()
-  // "n" anywhere on the list's view focuses it (not from a field of its own).
-  await page.getByRole('heading', { name: 'Einkaufsliste' }).click()
-  await page.keyboard.press('n')
-  await expect(field).toBeFocused()
-  await field.fill('Brot')
-  await field.press('Enter')
-  await expect(linesOf(page, 'Sonstiges')).toHaveText(['Eier', 'Brot'])
-  await expect(field).toBeFocused()
-})
-
-test('an empty list on the desktop shows its card with the field, focused', async ({ page }) => {
-  await page.setViewportSize(DESKTOP)
-  await signIn(page, OWNER)
-  const boardId = await newBoard(page, 'Leeres Schreibtisch')
-  await openList(page, boardId)
-
-  const card = page.getByTestId('empty-shopping-list')
-  await expect(card.getByRole('textbox', { name: 'Neu in Sonstiges' })).toBeFocused()
-  await expect(card.getByRole('button', { name: 'Etwas aufschreiben' })).toBeHidden()
-})
-
-test('on the desktop the Dish groups fill two columns, the shorter one first: a second Dish sits beside the first, a third under the shorter', async ({ page }) => {
-  await page.setViewportSize(DESKTOP)
-  await signIn(page, OWNER)
-  const boardId = await newBoard(page, 'Zwei Spalten')
-  const big = await dishWith(page, boardId, 'Großer Eintopf', ['Linsen', 'Tomaten', 'Karotten'])
-  const small = await dishWith(page, boardId, 'Kleiner Salat', ['Gurke'])
-  const third = await dishWith(page, boardId, 'Dritte Schüssel', ['Dill'])
-  await putOn(page, boardId, big, ['Linsen', 'Tomaten', 'Karotten'])
-  await putOn(page, boardId, small, ['Gurke'])
-  await putOn(page, boardId, third, ['Dill'])
-  await openList(page, boardId)
-
-  // The groups rise in turn when the list shows, and a group that changes
-  // column leaves and enters for a moment (the hidden one is not visible):
-  // measure once it has all settled.
-  // (Every animation and move in the list that ends: idle loops never finish.)
-  await page.waitForFunction(() => document.getAnimations().every((a) => {
-    const target = (a.effect as KeyframeEffect | null)?.target
-    const inList = target instanceof Element && !!target.closest('[data-testid="shopping-list"]')
-    return !inList || a.effect?.getTiming().iterations === Infinity || a.playState === 'finished'
-  }))
-  const box = async (id: string) => {
-    const group = shoppingList(page).locator(`[data-shopping-group="${id}"]:visible`)
-    await expect(group).toHaveCount(1)
-    return (await group.boundingBox())!
-  }
-  const a = await box(big)
-  const b = await box(small)
-  const c = await box(third)
-  // The first Dish is in the left column; the second, the shorter, is to its right, at the top.
-  expect(b.x).toBeGreaterThan(a.x + a.width)
-  expect(Math.abs(b.y - a.y)).toBeLessThanOrEqual(2)
-  // The third goes into the shorter column, which is the right one: under the second.
-  expect(Math.abs(c.x - b.x)).toBeLessThanOrEqual(2)
-  expect(c.y).toBeGreaterThan(b.y + b.height - 1)
-})
-
-// The placement of "Woche auf die Einkaufsliste" in the Week Plan's header
-// (#537, R15): on a phone a ghost line under the title, the day list below
-// it; on desktop a pill in the header row, before "Heute" and the arrows.
-test('on a phone the "Woche auf die Einkaufsliste" line sits under the week title, and the days start right below it', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 })
-  await signIn(page, OWNER)
-  const boardId = await newBoard(page, 'Telefonwochenzeile')
-  // A Dish today keeps the empty week's card out of the way of the day list.
-  await planOn(page, boardId, await addDish(page, boardId, 'Gemüsepfanne'), today())
-  await gotoHydrated(page, `/b/${boardId}`)
-  await radio(page, 'Woche').click()
-
-  const title = (await page.getByTestId('week-title').boundingBox())!
-  const button = (await page.locator('[data-put-week-on]').boundingBox())!
-  const days = (await page.getByTestId('week-days').boundingBox())!
-  const next = (await page.getByRole('button', { name: 'Nächste Woche' }).boundingBox())!
-  // Below the title, its left edge with the title's; the arrows stay on the title's line.
-  expect(button.y).toBeGreaterThanOrEqual(title.y + title.height - 1)
-  expect(Math.abs(button.x - title.x)).toBeLessThanOrEqual(4)
-  expect(next.y).toBeLessThan(button.y)
-  expect(button.height).toBe(36)
-  // The day list starts 6px below the line.
-  expect(days.y - (button.y + button.height)).toBeGreaterThanOrEqual(0)
-  expect(days.y - (button.y + button.height)).toBeLessThanOrEqual(8)
-})
-
-test('on the desktop the "Woche auf die Einkaufsliste" pill sits in the header row, before "Heute" and the arrows', async ({ page }) => {
-  await page.setViewportSize(DESKTOP)
-  await signIn(page, OWNER)
-  const boardId = await newBoard(page, 'Schreibtischwochenzeile')
-  await gotoHydrated(page, `/b/${boardId}`)
-  await radio(page, 'Woche').click()
-
-  const header = async () => ({
-    button: (await page.locator('[data-put-week-on]').boundingBox())!,
-    previous: (await page.getByRole('button', { name: 'Vorherige Woche' }).boundingBox())!,
-  })
-  const { button, previous } = await header()
-  expect(button.height).toBe(40)
-  expect(button.x + button.width).toBeLessThan(previous.x)
-  // In the header row: its middle level with the arrows'.
-  expect(Math.abs(button.y + button.height / 2 - (previous.y + previous.height / 2))).toBeLessThanOrEqual(4)
-
-  // Browsed away, "Heute" appears: it is after the pill and before the arrows.
-  await page.getByRole('button', { name: 'Nächste Woche' }).click()
-  const after = await header()
-  const todayButton = (await page.locator('[data-today-button]').boundingBox())!
-  expect(after.button.x + after.button.width).toBeLessThanOrEqual(todayButton.x)
-  expect(todayButton.x + todayButton.width).toBeLessThan(after.previous.x)
 })

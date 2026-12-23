@@ -39,7 +39,7 @@ export async function stubImage(page: Page, url: string, width: number, height: 
 }
 
 // A minimal solid-colour PNG (8-bit RGB, one IDAT).
-export function png(width: number, height: number, rgb: [number, number, number] = [214, 140, 69]): Buffer {
+function png(width: number, height: number, rgb: [number, number, number] = [214, 140, 69]): Buffer {
   const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: width }, () => rgb).flat())])
   const raw = Buffer.concat(Array.from({ length: height }, () => row))
   const header = Buffer.alloc(13)

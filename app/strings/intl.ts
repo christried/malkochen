@@ -31,6 +31,10 @@ export function intlFor(locale: string) {
   // "3. Sept." / "3 Sept", with the year only when it isn't this year.
   const dayOf = (at: Date) => (year.format(at) === year.format(new Date()) ? dayThisYear : day).format(at)
   const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: ZONE })
+  const monthShort = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: ZONE })
+  const monthLetter = new Intl.DateTimeFormat(locale, { month: 'narrow', timeZone: ZONE })
+  // A month by its place in the year (0 is January), as a moment in its middle.
+  const midMonth = (index: number) => new Date(Date.UTC(2026, index, 15, 12))
   const weekdayLong = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: ZONE })
   const weekdayShort = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: ZONE })
   const dayNumber = new Intl.DateTimeFormat(locale, { day: 'numeric', timeZone: ZONE })
@@ -72,6 +76,14 @@ export function intlFor(locale: string) {
     month: (date: Date) => month.format(date),
     // "26. Okt., 14:35": a day and its time, for a list of events.
     dateTime: (at: Date) => dateAndTime.format(at),
+    // "August", "August 2025": a month, with its year only when it isn't that
+    // of `now`.
+    monthOf: (at: Date, now: Date) => (year.format(at) === year.format(now) ? monthName : month).format(at),
+    // "August", "Aug", "A": a month by its place in the year (0 is January),
+    // in full, short without the dot some languages add, and as one letter.
+    monthName: (index: number) => capital(monthName.format(midMonth(index))),
+    monthShort: (index: number) => capital(monthShort.format(midMonth(index)).replace(/\.$/, '')),
+    monthLetter: (index: number) => monthLetter.format(midMonth(index)),
     // "14:35": a time of day, such as when a limit frees up again.
     time: (at: Date) => time.format(at),
     // Whether `at` is today, in German time.

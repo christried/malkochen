@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, exists, gt, inArray, isNull, sql, type SQL } from 'drizzle-orm'
+import { dueReminder } from '../../app/board/dish-reminder'
 import { stringsFor } from '../../app/strings'
 import { BOARDS_PER_USER } from '../../shared/board'
 import type { Language } from '../../shared/language'
@@ -14,6 +15,7 @@ import { detailsOf, insertEvents, withEvents } from './events'
 import { usernameOf, pictureOf } from './people'
 import { accessOf, accessOn, memberBoardsOf } from './board-access'
 import { effectivePermissions, permits } from './permissions'
+import { toldReminders } from './dish-reminders'
 import { plannedDishesOf, type PlannedDishView } from './week-plan'
 import { shoppingItemsOf, type ShoppingItemView } from './shopping-list'
 
@@ -80,6 +82,10 @@ export interface BoardView extends BoardSummary {
   // Its whole Shopping List (CONTEXT.md: Shopping List, Shopping Item), in
   // order: "Sonstiges" first, then the Dish groups.
   shoppingItems: ShoppingItemView[]
+  // The Dish the Board brings back to mind for the user looking (CONTEXT.md:
+  // Dish Reminder), by its id, null if there is none now. Absent from a Board
+  // a device kept before there were any.
+  reminderDishId?: string | null
   // The Operator visiting a Board they aren't a Member of (ADR 0009).
   asOperator: boolean
 }
@@ -262,14 +268,16 @@ export async function getBoard(boardId: string, userId: string, language: Langua
     .from(boardColumn)
     .where(eq(boardColumn.boardId, boardId))
     .orderBy(asc(boardColumn.position))
-  const [dishes, members, newDishIds, newInHistory, plannedDishes, shoppingItems] = await Promise.all([
+  const [dishes, members, newDishIds, newInHistory, plannedDishes, shoppingItems, told] = await Promise.all([
     dishesByColumn(columns.map(c => c.id)),
     boardMembers(boardId, language),
     newSince && !view.asOperator ? newDishesSince(boardId, userId, newSince) : [],
     view.asOperator ? [] : newInHistoryDishIds(boardId, userId),
     plannedDishesOf(boardId),
     shoppingItemsOf(boardId),
+    view.asOperator ? null : toldReminders(boardId, userId),
   ])
+  const columnsWithDishes = columns.map(c => ({ ...c, dishes: dishes.get(c.id) ?? [] }))
   return {
     ...view,
     inviteToken: permissions.shareInvite ? view.inviteToken : null,
@@ -279,11 +287,12 @@ export async function getBoard(boardId: string, userId: string, language: Langua
       const isYou = m.id === userId
       return { ...m, isYou, ...(view.isOwner || isYou) && { permissions: effectivePermissions({ isOwner: m.isOwner, permissions: stored }) } }
     }),
-    columns: columns.map(c => ({ ...c, dishes: dishes.get(c.id) ?? [] })),
+    columns: columnsWithDishes,
     newDishIds,
     newInHistoryDishIds: newInHistory,
     plannedDishes,
     shoppingItems,
+    reminderDishId: told && dueReminder({ columns: columnsWithDishes, plannedDishes }, told, new Date()),
   }
 }
 

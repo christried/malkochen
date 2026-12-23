@@ -1,8 +1,12 @@
+import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { postDish } from './boards'
 import { ALLOWLISTED, anonymous, signIn, speaking, type Caller } from './client'
 import { startResendService, type ResendService, type SentEmail } from '../support/resend-service'
 import { CRON_SECRET } from './server-env'
+import { agePlanTold } from './time-travel'
+import { addDays } from '../../app/board/week-days'
+import { berlinDay } from '../../app/strings/intl'
 import { RECIPE_BLOG } from '../support/source-lookup-fixtures'
 import { OPERATOR, TEST_RESEND_API_KEY } from '../support/test-auth-env'
 
@@ -19,6 +23,9 @@ const CONWAY = ALLOWLISTED[67]
 const PEREY = ALLOWLISTED[68]
 const BLACKWELL = ALLOWLISTED[69]
 const SAMMET = ALLOWLISTED[70]
+// Of the tests of what is planned (#490).
+const ARTUSI = ALLOWLISTED[257]
+const SLATER = ALLOWLISTED[258]
 
 interface Board { id: string, slug: string, name: string, emoji: string, inviteToken: string }
 interface Dish { id: string, code: string }
@@ -290,18 +297,18 @@ test('a digest Resend refused goes out with the next run, nothing lost', async (
 })
 
 test('each recipient gets it in their own language: their choice, else what their browser asked for last (#328)', async () => {
-  const wu = await switchedOnFor(await signIn(WU))
-  // Perey's browser asks for English.
+  // Wu's browser asks for English, but Wu chose German; Perey's asks for English.
+  const wu = speaking(await switchedOnFor(await signIn(WU)), 'en-GB')
   const perey = speaking(await switchedOnFor(await signIn(PEREY)), 'en-US,en')
   const conway = await signIn(CONWAY)
   const board = await sharedBoard(conway, [wu, perey], 'Zweisprachig')
-  expect((await wu.fetch('/api/me/language', json('PUT', { language: 'it' }))).status).toBe(200)
+  expect((await wu.fetch('/api/me/language', json('PUT', { language: 'de' }))).status).toBe(200)
 
   try {
     await addDish(conway, board.id, 'Gnocchi')
     await run()
 
-    expect(emailsTo(WU)[0]!.subject).toBe('1 nuovo piatto in 🍜 Zweisprachig')
+    expect(emailsTo(WU)[0]!.subject).toBe('1 neues Gericht in 🍜 Zweisprachig')
     expect(emailsTo(PEREY)[0]!.subject).toBe('1 new dish in 🍜 Zweisprachig')
   }
   finally {
@@ -449,5 +456,146 @@ describe('Comments and Votes', () => {
     finally {
       await wu.fetch('/api/me/language', json('PUT', { language: 'auto' }))
     }
+  })
+})
+
+// What is planned (#490): a Board's Planned Dishes of today and tomorrow
+// (German time), for its Members who have the digest on, whoever planned them.
+describe('what is planned for today and tomorrow', () => {
+  const today = () => berlinDay(new Date())
+  const inDays = (count: number) => addDays(today(), count)
+
+  async function planned(caller: Caller, board: Board, dish: Dish, day: string): Promise<void> {
+    const res = await caller.fetch(`/api/boards/${board.id}/planned-dishes`, json('POST', { id: randomUUID(), dishId: dish.id, day }))
+    expect(res.status).toBe(201)
+  }
+
+  // Every Board of a test goes after it, so its plan isn't in the next one's.
+  const boards: [Caller, Board][] = []
+  afterEach(async () => {
+    for (const [owner, { id }] of boards.splice(0)) expect((await owner.fetch(`/api/boards/${id}`, { method: 'DELETE' })).status).toBe(204)
+  })
+
+  // A Board of Artusi's with Slater and `titles` on it, its news covered by a run
+  // already; Artusi has the digest on, and the day's plan is untold again.
+  async function plannedBoard(name: string, ...titles: string[]) {
+    const artusi = await switchedOnFor(await signIn(ARTUSI))
+    const slater = await signIn(SLATER)
+    const board = await sharedBoard(artusi, [slater], name, '🗓️')
+    const dishes: Dish[] = []
+    boards.push([artusi, board])
+    for (const title of titles) dishes.push(await addDish(artusi, board.id, title))
+    await run()
+    await agePlanTold(ARTUSI)
+    resend.forget()
+    return { artusi, slater, board, dishes }
+  }
+
+  test('with nothing new, the plan alone makes a digest: today and tomorrow, not yesterday or the day after', async () => {
+    const { artusi, slater, board, dishes: [linsen, dal, ramen, wok] } = await plannedBoard('Geplant', 'Linsensuppe', 'Dal', 'Ramen', 'Wok')
+    await planned(slater, board, dal!, inDays(1))
+    // Artusi's own plan is told as well: it is a plan, not news.
+    await planned(artusi, board, linsen!, today())
+    await planned(artusi, board, ramen!, inDays(2))
+    await planned(artusi, board, wok!, inDays(-1))
+
+    await run()
+
+    const emails = emailsTo(ARTUSI)
+    expect(emails).toHaveLength(1)
+    const [email] = emails
+    expect(email!.subject).toBe('2 Gerichte geplant in 🗓️ Geplant')
+    expect(email!.text).toContain('Heute und morgen geplant')
+    expect(email!.text.indexOf('Heute: Linsensuppe')).toBeGreaterThan(0)
+    expect(email!.text.indexOf('Morgen: Dal')).toBeGreaterThan(email!.text.indexOf('Heute: Linsensuppe'))
+    expect(email!.text).toContain(`/b/${board.slug}/linsensuppe-${linsen!.code}`)
+    expect(email!.text).not.toContain('Ramen')
+    expect(email!.text).not.toContain('Wok')
+    // Slater is on the Board too, without the digest.
+    expect(emailsTo(SLATER)).toEqual([])
+  })
+
+  test('beside news, at the end of its Board; a Board with only a plan is listed as well', async () => {
+    const { artusi, slater, board, dishes: [linsen] } = await plannedBoard('Beides', 'Linsensuppe')
+    const other = await sharedBoard(artusi, [], 'Allein geplant', '🥞')
+    boards.push([artusi, other])
+    const pancakes = await addDish(artusi, other.id, 'Pfannkuchen')
+    await planned(artusi, board, linsen!, today())
+    await planned(artusi, other, pancakes, inDays(1))
+    await addDish(slater, board.id, 'Gnocchi')
+
+    await run()
+
+    const [email] = emailsTo(ARTUSI)
+    expect(email!.subject).toBe('1 neues Gericht auf deinen Boards')
+    expect(email!.text).toContain('🥞 Allein geplant')
+    expect(email!.text).toContain('Morgen: Pfannkuchen')
+    expect(email!.text.indexOf('Heute: Linsensuppe')).toBeGreaterThan(email!.text.indexOf('Gnocchi'))
+  })
+
+  test('a Dish planned twice on a day is named once, one cooked today already or archived not at all', async () => {
+    const { artusi, board, dishes: [linsen, dal, ramen] } = await plannedBoard('Einmal', 'Linsensuppe', 'Dal', 'Ramen')
+    for (const dish of [linsen!, linsen!, dal!, ramen!]) await planned(artusi, board, dish, today())
+    // Dal is planned for tomorrow too: today's Cooking doesn't tick that one.
+    await planned(artusi, board, dal!, inDays(1))
+    expect((await artusi.fetch(`/api/dishes/${dal!.id}/cook`, { method: 'POST' })).status).toBe(200)
+    expect((await artusi.fetch(`/api/dishes/${ramen!.id}`, { method: 'DELETE' })).status).toBe(204)
+
+    await run()
+
+    const [email] = emailsTo(ARTUSI)
+    expect(email!.subject).toBe('2 Gerichte geplant in 🗓️ Einmal')
+    expect(email!.text.split('Heute: Linsensuppe')).toHaveLength(2)
+    expect(email!.text).not.toContain('Heute: Dal')
+    expect(email!.text).toContain('Morgen: Dal')
+    expect(email!.text).not.toContain('Ramen')
+  })
+
+  test('told once a day, however often the job runs; the next day tells that day\'s', async () => {
+    const { artusi, board, dishes: [linsen] } = await plannedBoard('Täglich', 'Linsensuppe')
+    await planned(artusi, board, linsen!, today())
+    await run()
+    expect(emailsTo(ARTUSI)).toHaveLength(1)
+
+    resend.forget()
+    await run()
+    expect(emailsTo(ARTUSI)).toEqual([])
+
+    await agePlanTold(ARTUSI)
+    await run()
+    expect(emailsTo(ARTUSI)).toHaveLength(1)
+  })
+
+  test('a digest Resend refused tells the plan with the next run', async () => {
+    const { artusi, board, dishes: [linsen] } = await plannedBoard('Nochmal', 'Linsensuppe')
+    await planned(artusi, board, linsen!, today())
+
+    resend.answer(500)
+    await run()
+    expect(emailsTo(ARTUSI)).toEqual([])
+
+    resend.answer(200)
+    await run()
+    expect(emailsTo(ARTUSI)[0]!.text).toContain('Heute: Linsensuppe')
+  })
+
+  test('never another Board\'s plan, nor that of a Board the Member has left', async () => {
+    const { artusi, slater, board, dishes: [linsen] } = await plannedBoard('Mittendrin', 'Linsensuppe')
+    const theirs = await sharedBoard(slater, [artusi], 'Bald ohne Artusi')
+    const dal = await addDish(slater, theirs.id, 'Dal')
+    const never = await sharedBoard(slater, [], 'Nie mit Artusi')
+    const ramen = await addDish(slater, never.id, 'Ramen')
+    await planned(slater, board, linsen!, today())
+    await planned(slater, theirs, dal, today())
+    await planned(slater, never, ramen, today())
+    const { id } = await (await artusi.fetch('/api/me')).json() as { id: string }
+    expect((await artusi.fetch(`/api/boards/${theirs.id}/members/${id}`, { method: 'DELETE' })).status).toBe(204)
+
+    await run()
+
+    const [email] = emailsTo(ARTUSI)
+    expect(email!.text).toContain('Linsensuppe')
+    expect(email!.text).not.toContain('Dal')
+    expect(email!.text).not.toContain('Ramen')
   })
 })

@@ -2,8 +2,7 @@
 import type { Me } from '~~/server/utils/people'
 
 // The Changelog (CONTEXT.md, #354, PRD #323 stories 1–10): what changed for
-// users in each Version, newest first, in the viewer's language, with what's
-// live but in no Version yet on top ("Gerade neu"). Built from the
+// users in each Version, newest first, in the viewer's language. Built from the
 // CHANGELOG files at the repo root when the app is built, so there's nothing
 // to keep in step by hand. Public: the page guard lets anyone in, and the
 // sign-in screen links here. Opened signed in, the app's Version is no
@@ -29,11 +28,10 @@ onMounted(async () => {
 })
 
 // One entry per card, in page order: what the rail lists and follows.
-interface Entry { id: string, version?: string, date?: string }
-const entries = computed<Entry[]>(() => [
-  ...(changelog.value.unreleased.length ? [{ id: 'changelog-unreleased' }] : []),
-  ...changelog.value.versions.map(r => ({ id: `changelog-${r.version}`, version: r.version, date: r.date })),
-])
+interface Entry { id: string, version: string, date: string }
+const entries = computed<Entry[]>(() =>
+  changelog.value.versions.map(r => ({ id: `changelog-${r.version}`, version: r.version, date: r.date })),
+)
 const current = ref<string>()
 const currentId = computed(() => current.value ?? entries.value[0]?.id)
 
@@ -99,12 +97,9 @@ onBeforeUnmount(() => observer?.disconnect())
               :size="20"
             />
           </NuxtLink>
-          <div class="flex flex-col items-start gap-2">
-            <span class="rounded-pill bg-surface-muted px-3 py-1 text-caption text-text-muted">{{ t.changelog.eyebrow }}</span>
-            <h1 class="font-display text-display-l tablet:text-display-xl">
-              {{ t.changelog.title }}
-            </h1>
-          </div>
+          <h1 class="font-display text-display-l tablet:text-display-xl">
+            {{ t.changelog.title }}
+          </h1>
         </div>
         <TopfbertIdle
           mood="happy"
@@ -115,7 +110,7 @@ onBeforeUnmount(() => observer?.disconnect())
       <div class="mt-8 grid gap-6 desktop:grid-cols-[200px_minmax(0,1fr)]">
         <aside class="hidden desktop:block">
           <nav
-            :aria-label="t.changelog.eyebrow"
+            :aria-label="t.changelog.versions"
             class="sticky top-6 flex flex-col gap-1 rounded-card bg-surface p-3 shadow-card"
           >
             <a
@@ -127,39 +122,19 @@ onBeforeUnmount(() => observer?.disconnect())
               :class="entry.id === currentId ? 'bg-butter text-on-accent' : 'text-text-muted hover:text-text'"
               @click="go(entry.id, $event)"
             >
-              <template v-if="entry.version">
-                {{ entry.version }}
-                <span class="text-caption">{{ t.changelog.date(entry.date!) }}</span>
-              </template>
-              <template v-else>
-                {{ t.changelog.unreleased }}
-              </template>
+              {{ entry.version }}
+              <span class="text-caption">{{ t.changelog.date(entry.date) }}</span>
             </a>
           </nav>
         </aside>
 
         <div class="flex min-w-0 flex-col gap-6">
           <p
-            v-if="!changelog.unreleased.length && !changelog.versions.length"
+            v-if="!changelog.versions.length"
             class="px-1 text-body text-text-muted"
           >
             {{ t.changelog.empty }}
           </p>
-
-          <section
-            v-if="changelog.unreleased.length"
-            id="changelog-unreleased"
-            aria-labelledby="changelog-heading-unreleased"
-            class="flex scroll-mt-6 flex-col gap-5 rounded-[28px] bg-surface p-6 shadow-card tablet:p-8"
-          >
-            <h2
-              id="changelog-heading-unreleased"
-              class="font-display text-title-l"
-            >
-              {{ t.changelog.unreleased }}
-            </h2>
-            <ChangelogSections :sections="changelog.unreleased" />
-          </section>
 
           <section
             v-for="(release, index) in changelog.versions"

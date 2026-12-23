@@ -11,7 +11,8 @@ import { photoUploadTo, type PhotoProblem, type UploadedPhoto } from '~/composab
 // Board's keyboard shortcuts (where there's a keyboard and mouse),
 // "Rundgang starten", which starts the Tour again (`startTour`: the Board
 // closes the sheet and starts it), signing out and "Konto löschen"; then,
-// for the Operator only, the link to the Admin Page (#348); last, "Was ist
+// for the Operator only, the link to the Admin Page (#348); "Feedback"
+// (#547), which opens its form over the sheet; last, "Was ist
 // neu" (the Changelog, #354) with the Version you have, marked "Neu" while
 // it is new to you. Opened by the cogwheel
 // in the Board's header (#282), and by /settings (pages/settings.vue).
@@ -22,6 +23,7 @@ const { signOut } = useAuth()
 
 const { data: me } = useMe()
 const device = useDevice()
+const feedback = useFeedback()
 
 // Your Username: changed here at any time, for every Member to see.
 const username = useUsernameForm(me)
@@ -160,6 +162,7 @@ async function deleteAccount() {
   try {
     await $fetch('/api/me', { method: 'DELETE', body: { username: typedUsername.value } })
     await device?.forget()
+    feedback.forget()
     hapticReject()
     await navigateTo('/login')
   }
@@ -484,6 +487,16 @@ async function deleteAccount() {
         <span class="font-semibold">{{ t.admin.link }}</span>
         <span class="text-small text-text-muted">{{ t.admin.linkHint }}</span>
       </NuxtLink>
+
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        class="flex flex-col gap-1 rounded-card bg-surface-muted p-4 text-left transition-[box-shadow,scale] duration-tap ease-tap hover:shadow-card active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-focus"
+        @click="feedback.open.value = true"
+      >
+        <span class="font-semibold">{{ t.feedback.title }}</span>
+        <span class="text-small text-text-muted">{{ t.feedback.settingsHint }}</span>
+      </button>
 
       <NuxtLink
         to="/changelog"

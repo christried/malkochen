@@ -41,6 +41,14 @@ watch(open, (isOpen) => {
   }
   if (!isOpen && el.open) el.close()
 }, { flush: 'post' })
+// The browser says so only with its next frame. Opened again by then (Escape
+// right after "Weiter bearbeiten"), it is about the time before and the sheet
+// stays.
+function onClosed() {
+  if (dialog.value?.open) return
+  open.value = false
+  backdrop.onClosed()
+}
 
 // Phones: the handle drags the sheet down (upwards only half as far as the
 // finger, against resistance). Let go past a quarter of its height, or
@@ -84,7 +92,7 @@ function onHandleUp(event: PointerEvent) {
     @cancel.prevent="open = false"
     @pointerdown="backdrop.onPointerdown"
     @input="backdrop.onInput"
-    @close="open = false; backdrop.onClosed()"
+    @close="onClosed"
     @click.self="backdrop.onBackdropClick"
   >
     <div

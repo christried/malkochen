@@ -12,6 +12,7 @@ export function useAuth() {
   const pushKey = useRuntimeConfig().public.vapidPublicKey
   const device = useDevice()
   const { ask } = useLeavingQuestion()
+  const feedback = useFeedback()
 
   // Signs out on the server. False when that didn't get through (no
   // connection, or malkochen not answering): the user is still signed in, so
@@ -21,7 +22,10 @@ export function useAuth() {
       // While still signed in: only the user can turn theirs off.
       await turnOffPushOnSignOut(pushKey)
       const { error } = await authClient.signOut()
-      return !error || error.status === 401
+      const signedOut = !error || error.status === 401
+      // What they typed there is not for whoever signs in next.
+      if (signedOut) feedback.forget()
+      return signedOut
     }
     catch {
       return false

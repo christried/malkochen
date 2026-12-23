@@ -1,4 +1,4 @@
-import { chooseLanguage, type Language, type LanguageChoice } from '~~/shared/language'
+import { chooseLanguage, type LanguageChoice, type OfferedLanguage } from '~~/shared/language'
 
 // The user's stored choice under Sprache (/api/me's `language`), kept in step
 // by the page guard (middleware/auth.global.ts) on every navigation and by
@@ -20,7 +20,7 @@ function usePreferredLanguages() {
 }
 
 // The language malkochen is shown in right now (shared/language.ts).
-export function useLanguage(): ComputedRef<Language> {
+export function useLanguage(): ComputedRef<OfferedLanguage> {
   const choice = useLanguageChoice()
   const preferred = usePreferredLanguages()
   return computed(() => chooseLanguage(choice.value, preferred.value))

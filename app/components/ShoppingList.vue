@@ -222,8 +222,8 @@ function onGroupLeave(el: Element, done: () => void) {
 <template>
   <section
     ref="list"
-    class="shopping-list relative mx-auto pb-[130px] desktop:max-w-[1080px] desktop:pb-10"
-    :class="{ arriving }"
+    class="shopping-list relative scroll-mt-3 pb-[130px] desktop:pb-10"
+    :class="{ arriving, 'desktop:max-w-[1224px]': !isEmpty }"
     :aria-labelledby="titleId"
     data-testid="shopping-list"
   >
@@ -238,7 +238,7 @@ function onGroupLeave(el: Element, done: () => void) {
       <button
         v-if="ticked > 0"
         type="button"
-        class="flex h-10 shrink-0 items-center gap-1.5 rounded-pill bg-surface-muted px-4 text-button transition-[transform,opacity] duration-tap ease-tap active:scale-95 focus-visible:outline-2 focus-visible:outline-focus"
+        class="flex h-10 shrink-0 items-center gap-1.5 rounded-pill bg-surface-muted px-4 text-button transition-[transform,opacity] desktop:bg-surface desktop:shadow-small duration-tap ease-tap active:scale-95 focus-visible:outline-2 focus-visible:outline-focus"
         data-clear-done
         @click="clearDone"
       >
@@ -288,7 +288,7 @@ function onGroupLeave(el: Element, done: () => void) {
     <div
       v-else
       ref="root"
-      class="mt-5 flex flex-col gap-3.5 desktop:flex-row desktop:items-start desktop:gap-x-7"
+      class="mt-5 flex flex-col gap-3.5 desktop:flex-row desktop:items-start desktop:gap-x-[18px]"
     >
       <div
         class="contents desktop:flex desktop:w-[360px] desktop:shrink-0 desktop:flex-col desktop:gap-[18px]"

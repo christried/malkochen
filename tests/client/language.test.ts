@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { chooseLanguage } from '../../shared/language'
+import { chooseLanguage, LANGUAGE_CHOICES, languageChoice } from '../../shared/language'
 
 // Choosing the language (#326): the user's stored choice, else the first of
 // the browser's preferred languages malkochen speaks, else English. The
@@ -37,16 +37,26 @@ test('the weights decide, not the order the header lists them in', () => {
 
 test('languages malkochen doesn\'t speak are passed over for the next one it does', () => {
   expect(chooseLanguage('auto', 'fr-FR,fr;q=0.9,de;q=0.8')).toBe('de')
-  expect(chooseLanguage('auto', 'es-ES, it;q=0.7, en;q=0.5')).toBe('it')
+  expect(chooseLanguage('auto', 'es-ES, fr;q=0.7, en;q=0.5')).toBe('en')
 })
 
-test('Italian, from Italy or Switzerland, gets Italian (#327)', () => {
-  expect(chooseLanguage('auto', 'it-IT,it;q=0.9,en;q=0.8')).toBe('it')
-  expect(chooseLanguage('auto', 'it-CH, en-GB;q=0.8')).toBe('it')
-  expect(chooseLanguage('auto', 'de-CH;q=0.4, it-CH;q=0.9')).toBe('it')
-  expect(chooseLanguage('auto', ['it-CH', 'de-CH'])).toBe('it')
-  expect(chooseLanguage('it', 'de-DE')).toBe('it')
-  expect(chooseLanguage('de', 'it-IT')).toBe('de')
+// Italian is no longer offered (#535): its strings stay in the code, and
+// nobody is shown them.
+test('the choices are Automatisch, German and English', () => {
+  expect(LANGUAGE_CHOICES).toEqual(['auto', 'de', 'en'])
+})
+
+test('a browser that asks for Italian gets its next language malkochen offers, else English', () => {
+  expect(chooseLanguage('auto', 'it-CH, de-CH;q=0.8, en;q=0.5')).toBe('de')
+  expect(chooseLanguage('auto', 'it-IT,it;q=0.9,en;q=0.8,de;q=0.7')).toBe('en')
+  expect(chooseLanguage('auto', ['it-CH', 'de-CH'])).toBe('de')
+  expect(chooseLanguage('auto', 'it-IT,it;q=0.9')).toBe('en')
+})
+
+test('Italian chosen before counts as "auto"', () => {
+  expect(languageChoice('it')).toBe('auto')
+  expect(chooseLanguage('it', 'de-DE')).toBe('de')
+  expect(chooseLanguage('it', 'it-IT')).toBe('en')
 })
 
 test('with none malkochen speaks, it is English', () => {

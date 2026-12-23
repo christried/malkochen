@@ -310,20 +310,20 @@ test('a push that fails otherwise keeps the subscription and never breaks adding
 
 test('each Member is notified in their own language: their choice, else what their browser asked for last (#328)', async () => {
   const katalin = await signIn(KATALIN)
-  const hypatia = await signIn(HYPATIA)
-  // Mileva's browser asks for English.
+  // Hypatia's browser asks for English, but she chose German; Mileva's asks for English.
+  const hypatia = speaking(await signIn(HYPATIA), 'en-GB')
   const mileva = speaking(await signIn(MILEVA), 'en-GB,en;q=0.9')
   const kati = await usernameOf(katalin)
   const board = await sharedBoard(katalin, [hypatia, mileva], 'Kochclub', '🍪')
-  await subscribed(hypatia, 'hypatia-it')
+  await subscribed(hypatia, 'hypatia-de')
   await subscribed(mileva, 'mileva-en')
-  expect((await hypatia.fetch('/api/me/language', json('PUT', { language: 'it' }))).status).toBe(200)
+  expect((await hypatia.fetch('/api/me/language', json('PUT', { language: 'de' }))).status).toBe(200)
 
   try {
     await addDish(katalin, board.id, 'Ramen')
 
     const titleOn = (device: string) => pushService.deliveries.find(d => d.device === device)!.message.title
-    expect(titleOn('hypatia-it')).toBe(`Da ${kati} in Kochclub`)
+    expect(titleOn('hypatia-de')).toBe(`Von ${kati} in Kochclub`)
     expect(titleOn('mileva-en')).toBe(`From ${kati} in Kochclub`)
   }
   finally {

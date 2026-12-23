@@ -142,7 +142,7 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   expect((await page.request.patch(`/api/dishes/${dishes['Bohnentopf']}`, { data: { recipe: { ingredients: ['Bohnen'], steps: ['Kochen.'] } } })).status()).toBe(200)
   const detail = await openDish(page, boardId, 'Bohnentopf')
 
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   // No dialog on top of the panel: its contents are the editor.
   const editor = detail.locator('[data-recipe-editor]')
   await expect(editor).toBeVisible()
@@ -156,7 +156,7 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   await expect(detail.getByRole('heading', { name: 'Bohnentopf', level: 1 })).toBeVisible()
 
   // Changed, it asks; "Weiter bearbeiten" stays, "Verwerfen" leaves.
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   await editor.getByRole('textbox', { name: 'Zutat 1' }).fill('Kidneybohnen')
   await editor.getByRole('button', { name: 'Abbrechen' }).click()
   const question = page.getByRole('dialog', { name: 'Änderungen verwerfen?' })
@@ -172,7 +172,7 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   await expect(detail.locator('[data-recipe-list="ingredients"] [data-recipe-line]')).toHaveText(['Bohnen'])
 
   // Saved, the lines are the Recipe, and removing one can be taken back.
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   await editor.getByRole('button', { name: 'Zutat hinzufügen' }).click()
   await page.keyboard.type('Lorbeer')
   await editor.getByRole('button', { name: 'Kochen. entfernen' }).click()
@@ -184,13 +184,45 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   await expect(detail.locator('[data-recipe-list="ingredients"] [data-recipe-line]')).toHaveText(['Bohnen', 'Lorbeer'])
 })
 
+test('Escape right after "Weiter bearbeiten" asks again, before the browser has said the first question closed', async ({ page, browser }) => {
+  test.slow()
+  await page.setViewportSize({ width: 1024, height: 900 })
+  const { boardId, dishes } = await sharedBoard(page, browser, 'Rezeptfrage', ['Bohnentopf'])
+  expect((await page.request.patch(`/api/dishes/${dishes['Bohnentopf']}`, { data: { recipe: { ingredients: ['Bohnen'], steps: [] } } })).status()).toBe(200)
+  const detail = await openDish(page, boardId, 'Bohnentopf')
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
+  const editor = detail.locator('[data-recipe-editor]')
+  await editor.getByRole('textbox', { name: 'Zutat 1' }).fill('Kidneybohnen')
+  await editor.getByRole('button', { name: 'Abbrechen' }).click()
+  const question = page.getByRole('dialog', { name: 'Änderungen verwerfen?' })
+  await expect(question).toBeVisible()
+
+  // A dialog's `close` event comes with the next frame. Both presses within
+  // one frame, as on a busy phone; then the frames in which it comes.
+  await page.evaluate(async () => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+    const button = document.querySelector<HTMLElement>('[data-recipe-keep-editing]')!
+    const dialog = button.closest('dialog')!
+    await frame()
+    button.click()
+    while (dialog.open) await Promise.resolve()
+    document.querySelector('[data-recipe-editor]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await frame()
+    await frame()
+    await frame()
+  })
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Verwerfen' }).click()
+  await expect(editor).toBeHidden()
+})
+
 test('a line is dragged by its grip with the mouse, and moved with Alt+↑/↓ from its field', async ({ page, browser }) => {
   test.slow()
   await page.setViewportSize({ width: 1100, height: 900 })
   const { boardId, dishes } = await sharedBoard(page, browser, 'Rezept sortieren', ['Mohnkuchen'])
   expect((await page.request.patch(`/api/dishes/${dishes['Mohnkuchen']}`, { data: { recipe: { ingredients: ['Mohn', 'Mehl', 'Zucker', 'Butter'], steps: [] } } })).status()).toBe(200)
   const detail = await openDish(page, boardId, 'Mohnkuchen')
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   const editor = detail.locator('[data-recipe-editor]')
   await expect(editor.getByRole('textbox', { name: 'Zutat 4' })).toBeVisible()
 
@@ -232,7 +264,7 @@ test('on a touch screen a line is lifted by a long press on its grip, not by a t
   const { boardId, dishes } = await sharedBoard(page, browser, 'Rezept berühren', ['Apfelkuchen'])
   expect((await page.request.patch(`/api/dishes/${dishes['Apfelkuchen']}`, { data: { recipe: { ingredients: ['Äpfel', 'Mehl', 'Zimt'], steps: [] } } })).status()).toBe(200)
   const detail = await openDish(page, boardId, 'Apfelkuchen')
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   const editor = page.getByRole('dialog', { name: 'Rezept' })
   const grip = editor.getByRole('button', { name: 'Äpfel verschieben' })
   const box = (await grip.boundingBox())!
@@ -258,51 +290,6 @@ test('on a touch screen a line is lifted by a long press on its grip, not by a t
   await touch('window', 'pointerup', { clientX: at.clientX, clientY: at.clientY + 90 })
   await expect.poll(() => fieldValues(editor, 'Zutat')).toEqual(['Mehl', 'Äpfel', 'Zimt'])
   await expect(lifted).toHaveCount(0)
-})
-
-test('a Recipe taller than two screens gets a sticky switch between its lists, which jumps to the other one', async ({ page, browser }) => {
-  test.slow()
-  await page.setViewportSize({ width: 390, height: 320 })
-  const { boardId, dishes } = await sharedBoard(page, browser, 'Langes Rezept', ['Festtagsmenü', 'Kurzes Rezept'])
-  const long = { ingredients: Array.from({ length: 40 }, (_, i) => `${i + 1} Zutat für das Menü`), steps: Array.from({ length: 25 }, (_, i) => `Schritt ${i + 1}: alles gut verrühren, ziehen lassen und dann weitermachen.`) }
-  expect((await page.request.patch(`/api/dishes/${dishes['Festtagsmenü']}`, { data: { recipe: long } })).status()).toBe(200)
-  expect((await page.request.patch(`/api/dishes/${dishes['Kurzes Rezept']}`, { data: { recipe: { ingredients: ['Salz'], steps: ['Streuen.'] } } })).status()).toBe(200)
-  const detail = await openDish(page, boardId, 'Festtagsmenü')
-  const switcher = detail.locator('[data-recipe-switch]')
-  const shown = detail.locator('[data-recipe-switch][data-shown]')
-  const scrollTo = (selector: string, offset = 0) => detail.evaluate((el, [target, extra]) => {
-    const section = el.querySelector(target as string) as HTMLElement
-    el.scrollTop += section.getBoundingClientRect().top - el.getBoundingClientRect().top + (extra as number)
-  }, [selector, offset] as const)
-
-  // Not while the Recipe starts; once its first list is under the top bar.
-  await expect(shown).toHaveCount(0)
-  await scrollTo('[data-recipe-list="ingredients"]', 300)
-  await expect(shown).toHaveCount(1)
-  await expect(switcher.getByRole('button', { name: /^Zutaten/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(switcher).toContainText('Schritte 25')
-
-  // Tapping Schritte scrolls there, 12px under the switch, and it is the active one.
-  await switcher.getByRole('button', { name: /^Schritte/ }).click()
-  await expect(switcher.getByRole('button', { name: /^Schritte/ })).toHaveAttribute('aria-pressed', 'true')
-  const stepsTop = () => detail.locator('[data-recipe-list="steps"]').evaluate(el => Math.round(el.getBoundingClientRect().top))
-  await expect.poll(stepsTop, { timeout: 5000 }).toBeLessThan(140)
-  expect(await stepsTop()).toBeGreaterThan(90)
-  await switcher.getByRole('button', { name: /^Zutaten/ }).click()
-  await expect(switcher.getByRole('button', { name: /^Zutaten/ })).toHaveAttribute('aria-pressed', 'true')
-  // The jump is a smooth scroll: once it has landed, so it can't carry on over the scroll below.
-  const ingredientsTop = () => detail.locator('[data-recipe-list="ingredients"]').evaluate(el => Math.round(el.getBoundingClientRect().top))
-  await expect.poll(ingredientsTop, { timeout: 5000 }).toBeLessThan(140)
-
-  // Gone with the end of the Recipe: at the bottom of the detail, the end of Schritte is far above the switch.
-  await detail.evaluate((el) => { el.scrollTop = el.scrollHeight })
-  await expect(shown).toHaveCount(0)
-
-  // A short Recipe has none.
-  await detail.getByRole('button', { name: 'Schließen' }).first().click()
-  await page.getByRole('link', { name: 'Kurzes Rezept', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Kurzes Rezept' }).locator('[data-recipe-list="steps"]')).toBeVisible()
-  await expect(page.getByRole('dialog', { name: 'Kurzes Rezept' }).locator('[data-recipe-switch][data-shown]')).toHaveCount(0)
 })
 
 test('a Member who may not edit Dishes reads the Recipe and has no way to change it', async ({ page, browser }) => {

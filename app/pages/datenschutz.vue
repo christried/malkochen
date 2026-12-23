@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { datenschutz } from '~~/app/legal/datenschutz'
-import { isLanguage, type Language } from '~~/shared/language'
+import { isOfferedLanguage, type Language, type OfferedLanguage } from '~~/shared/language'
 
 // The Datenschutz (#391): one text at a time, the one the reader asks for with
-// ?lang=de|en|it, else in their language (useLanguage). The German text alone
+// ?lang=de|en, else in their language (useLanguage). The German text alone
 // is binding; the switcher and the link back to it are how to read the others.
 const t = useStrings()
 const route = useRoute()
@@ -11,7 +11,9 @@ const language = useLanguage()
 
 const NAMES: Record<Language, string> = { de: 'Deutsch', en: 'English', it: 'Italiano' }
 
-const chosen = computed<Language>(() => isLanguage(route.query.lang) ? route.query.lang : language.value)
+// The Italian text is kept and no longer offered (#535).
+const offered = datenschutz.filter(text => isOfferedLanguage(text.language))
+const chosen = computed<OfferedLanguage>(() => isOfferedLanguage(route.query.lang) ? route.query.lang : language.value)
 const shown = computed(() => datenschutz.find(text => text.language === chosen.value)!)
 
 useHead({ title: () => `${shown.value.title} · ${t.app.name}` })
@@ -42,7 +44,7 @@ useHead({ title: () => `${shown.value.title} · ${t.app.name}` })
         class="flex flex-wrap gap-3 text-small"
       >
         <NuxtLink
-          v-for="text in datenschutz"
+          v-for="text in offered"
           :key="text.language"
           :to="`?lang=${text.language}`"
           replace

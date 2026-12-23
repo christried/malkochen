@@ -9,9 +9,10 @@ import { recordBrowserLanguage } from '../utils/people'
 // remembered), the cron jobs, which check CRON_SECRET themselves, and a
 // browser's report of what broke a page's Content Security Policy (/login
 // has one too), and a Dish Link's page data (anyone with the link, signed in
-// or not, sees the one Dish; the route reads the session itself).
+// or not, sees the one Dish; the route reads the session itself), and Feedback
+// (anyone may send it, #547; its route reads the session itself too).
 // Page navigation is guarded separately by app/middleware/auth.global.ts.
-const PUBLIC_API = [/^\/api\/auth(\/|$)/, /^\/api\/health$/, /^\/api\/invites\/pending$/, /^\/api\/invites\/[^/]+(\/remember)?$/, /^\/api\/cron\//, /^\/api\/csp-report$/, /^\/api\/dish-links\/[^/]+$/, /^\/api\/dish-links\/[^/]+\/remember$/]
+const PUBLIC_API = [/^\/api\/auth(\/|$)/, /^\/api\/health$/, /^\/api\/invites\/pending$/, /^\/api\/invites\/[^/]+(\/remember)?$/, /^\/api\/cron\//, /^\/api\/csp-report$/, /^\/api\/dish-links\/[^/]+$/, /^\/api\/dish-links\/[^/]+\/remember$/, /^\/api\/feedback$/]
 const BEFORE_USERNAME = [/^\/api\/me(\/username)?$/, /^\/api\/invites\//]
 const ADMIN_API = /^\/api\/admin(\/|$)/
 

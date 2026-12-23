@@ -53,7 +53,7 @@ const hintId = useId()
       :class="checked ? (compact ? 'bg-sage group-enabled:group-hover:bg-sage/85' : 'bg-inverse group-enabled:group-hover:bg-inverse/85') : 'bg-line group-enabled:group-hover:bg-line-strong'"
     >
       <span
-        class="knob absolute top-1 left-1 size-5 rounded-full bg-surface shadow-sm"
+        class="knob absolute top-1 left-1 size-5 rounded-full bg-surface shadow-small"
         :class="{ on: checked }"
       />
     </span>

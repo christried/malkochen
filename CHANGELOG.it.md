@@ -2,7 +2,30 @@
 
 Cosa è cambiato in malkochen per chi lo usa, dal più recente. Nell'app sotto "Novità" (/changelog). Il formato segue [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/). I nomi delle sezioni (Added, Changed, Removed, Fixed, Security) restano in inglese in ogni lingua: l'app li mostra tradotti. La versione inglese è `CHANGELOG.md`, quella tedesca `CHANGELOG.de.md`, e tutte e tre cambiano nella stessa PR.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-22
+
+### Added
+
+- Inviaci un feedback: un messaggio, un errore o un’idea, in fondo alla pagina o nelle impostazioni, anche senza accedere.
+- Il riepilogo del vostro anno in cucina: ogni bacheca mostra ora cosa avete cucinato mese per mese, cosa più spesso e cosa per la prima volta. Lo trovi nella colonna Cucinati.
+- Ogni tanto la bacheca ricorda un piatto che non si cucina da un po’. Mettilo in programma o chiudilo con un tocco.
+- L’email della sera ora dice anche cosa c’è in programma oggi e domani.
+
+### Changed
+
+- Il Trova ricette ti dà la ricetta nella tua lingua, tedesco o inglese. Quantità e unità restano come sono scritte.
+- Il pulsante della ricetta ora si chiama Modifica ricetta, così si distingue dalla modifica del piatto.
+- L’informativa sulla privacy ora nomina anche il feedback, la traduzione delle ricette e ciò che usano l’email della sera e il promemoria sulla bacheca.
+
+### Removed
+
+- malkochen è ora in tedesco e inglese. Chi aveva scelto l’italiano vede la lingua del browser, altrimenti l’inglese.
+
+### Fixed
+
+- Le bacheche che hai aperto sul tuo dispositivo si aprono anche senza connessione. Ogni tanto malkochen diceva invece che eri offline.
+- Nel piano settimanale sul telefono i titoli lunghi e Cucinato ✓ sono di nuovo al loro posto, e nella lista della spesa pulsanti e cerchi si vedono meglio.
+- Il numero di modifiche non inviate è giusto anche se chiudi subito malkochen.
 
 ## [1.3.1] - 2026-11-13
 
@@ -102,7 +125,6 @@ Cosa è cambiato in malkochen per chi lo usa, dal più recente. Nell'app sotto "
 - Aperto a tutti: chiunque può iscriversi, con Google o con un codice che ti mandiamo per email, ed elimina il tuo account da solo quando vuoi.
 - Novità: questa pagina, in fondo alle tue impostazioni e segnata come Nuovo dopo ogni aggiornamento.
 
-[Unreleased]: https://github.com/christried/malkochen/compare/v1.3.1...HEAD
 [1.3.1]: https://github.com/christried/malkochen/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/christried/malkochen/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/christried/malkochen/compare/v1.2.0...v1.2.1

@@ -46,8 +46,8 @@ export default defineConfig({
       },
       {
         test: {
-          // The test tooling's own logic, such as how CI splits the browser
-          // tests into shards.
+          // The test tooling's own rules, such as that no two files of a
+          // suite share a test user.
           name: 'tooling',
           include: ['tests/tooling/**/*.test.ts'],
         },
@@ -56,8 +56,7 @@ export default defineConfig({
         test: {
           // Seam 4: client modules, with their I/O faked: the Board module
           // through its operations with an in-memory transport, the link
-          // lookup module with fake timers and a fake Source Lookup, the
-          // Suggested Title typing in with fake timers. Node
+          // lookup module with fake timers and a fake Source Lookup. Node
           // only: no browser, no Nuxt, no server.
           name: 'client',
           include: ['tests/client/**/*.test.ts'],

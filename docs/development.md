@@ -10,18 +10,6 @@ malkochen runs in three places. Each has its own database, images, accounts and 
 - **Staging**: the Operator's copy at `https://staging.malkochen.christried.me`, deployed from the `staging` branch. Its database is a copy of production's data, so its writes stay in that copy. It is behind the Vercel login: the agent reaches it through the Vercel MCP (`web_fetch_vercel_url`) or a Chrome that is signed in to Vercel, and a phone signs in to Vercel in Chrome first. Staging installs as "malkochen Staging", and every page shows a small "Staging" label.
 - **Production**: deployed from `main`. Users only get what a Release has brought there.
 
-## Working a ticket, a Release and a hotfix
-
-**A ticket.** Branch from `staging`, the default branch, and open a PR into `staging` with `Closes #n`. Merge it with a merge commit once CI is green. No approval is needed, and nobody bypasses the rules. Then check that the Staging deploy is READY with its migration applied (the build log says "Migrations applied."), and try the change in Chrome on Staging, signed in as the Operator. Device checks (`ready-for-human`) happen on Staging, on the phone. A merged ticket is Staged: it is on Staging, not yet in production.
-
-**A Release**, when the Operator says "Release". The Changelog files and `package.json` are changed as `docs/agents/changelog.md` describes.
-
-1. A PR into `staging` dates everything under `## [Unreleased]` as one Version: the newest Version plus one (a minor only after the Operator's yes). Merge it on green CI. Then check that the Staging deploy is READY with its migration applied, and that on Staging the new Version and its Changelog Popup show: the agent sees them in Chrome or through the Vercel MCP `web_fetch_vercel_url`, since Staging is behind the Vercel login. Only after that check:
-2. A PR `staging` → `main` titled "Release x.y.z", merged on green CI with a merge commit.
-3. Tag the merge commit on `main` as `vx.y.z` and push the tag. Check that the production deploy is READY with its migration applied, then smoke-test production.
-
-**A hotfix.** A fix that can't wait is a Release of its own. Branch from `main` and open a PR into `main` with a patch Version: `main`'s newest Version plus one, dated, in all three Changelog files, with the link references and `package.json`. Merge it on green CI, check the production deploy is READY with its migration applied, and tag the merge commit `vx.y.z`. The same day, open a PR `main` → `staging`. Its Changelog files will conflict: keep the lines under `[Unreleased]` above the hotfix's Version, then run `pnpm vitest run tests/client/changelog.test.ts`.
-
 **Staging's daily jobs** don't run: Vercel runs crons in production only. Never start the Email Digest (`/api/cron/email-digest`) on Staging: its copy holds real addresses, so it would mail real users.
 
 ## Local setup
@@ -57,8 +45,10 @@ variables are validated at startup by `server/env.ts` — add new ones there too
 | `RESEND_API_KEY` | The Email Digest: the [Resend](https://resend.com) API key the daily email (`/api/cron/email-digest`, 16:00 UTC in `vercel.json`) is sent with, from `malkochen@christried.me` (christried.me must be a verified sending domain at Resend). Whether it is set also reaches the browser (`runtimeConfig.public.emailDigest`, read at build time); the key itself never does. Also sends the sign-in code for email sign-in (#345; `runtimeConfig.public.emailSignIn`). Empty: the settings offer no digest, the sign-in page offers Google only, and nothing is sent. | Vercel **production and development**. Staging: a key of its own, from the same sending domain. Never run the Email Digest on Staging by hand: its copy holds real addresses. Optional in `.env`. The test runners set a dummy key and send to a stand-in. |
 | `RESEND_BASE_URL` | Where Resend's API is instead of `https://api.resend.com`: the test runners point it at a stand-in (`tests/support/resend-service.ts`) that keeps what is sent. The server refuses to start with it on Vercel production or preview. | Tests only. **Never** in Vercel. |
 | `SNACKBERT_URL`, `SNACKBERT_SECRET` | Snackbert (`CONTEXT.md`): the address of Snackbert's malkochen function (`SNACKBERT_URL`, e.g. `https://europe-west1-snackbert-christried.cloudfunctions.net/malkochen`) and this malkochen's own secret for it (`SNACKBERT_SECRET`), from christried/snackbert's Secret Manager `MALKOCHEN_SECRET_PRODUCTION` / `MALKOCHEN_SECRET_STAGING`. Both or none: without them there is no Snackbert section in Your Settings and nothing is sent to Snackbert. | Vercel **production** and Staging, each with its own secret. Optional in `.env`. The test runners point `SNACKBERT_URL` at a stand-in (`tests/support/snackbert-service.ts`). |
-| `ANTHROPIC_API_KEY` | The Recipe Finder's (`CONTEXT.md`, #501): the [Anthropic](https://www.anthropic.com) API key (`sk-ant-…`) it asks Claude Haiku to read a Dish's Caption, and the text of the one page it links to, with (`server/recipe-finder/model.ts`). Empty: the Recipe Finder does nothing, not even reading a Source's page, and "Rezept finden" isn't offered (`GET /api/me/recipe-finder` says `available: false`). | Vercel **production** and Staging, each with its own key, set by the Operator. Optional in `.env`. The test runners set a dummy key and point `ANTHROPIC_BASE_URL` at a stand-in. |
+| `ANTHROPIC_API_KEY` | The Recipe Finder's (`CONTEXT.md`, #501): the [Anthropic](https://www.anthropic.com) API key (`sk-ant-…`) it asks Claude Haiku with to read a Dish's Caption and the text of the one page it links to, and to translate a page's recipe data into the asking Member's language (`server/recipe-finder/model.ts`). Empty: the Recipe Finder does nothing, not even reading a Source's page, and "Rezept finden" isn't offered (`GET /api/me/recipe-finder` says `available: false`). | Vercel **production** and Staging, each with its own key, set by the Operator. Optional in `.env`. The test runners set a dummy key and point `ANTHROPIC_BASE_URL` at a stand-in. |
 | `ANTHROPIC_BASE_URL` | Where Anthropic's API is instead of `https://api.anthropic.com`: the test runners point it at a stand-in (`tests/support/anthropic-service.ts`) that keeps what is asked. The server refuses to start with it on Vercel production or preview. | Tests only. **Never** in Vercel. |
+| `FEEDBACK_KEY` | Feedback (`CONTEXT.md`, #547): this malkochen's own Caller key for christried-feedback, the same value as `CALLER_KEY_MALKOCHEN_PRODUCTION` / `CALLER_KEY_MALKOCHEN_STAGING` in that service's Vercel production; its contract is christried/christried-feedback's `docs/integrating.md`. At least 32 characters, only ever on the server. Empty: the form shows everywhere, says that the key is missing and can't send. | Vercel **production** and Staging, a key each, set by the Operator. Never in `.env`: Feedback sent locally would reach the Operator. The test runners set a dummy key. |
+| `FEEDBACK_URL` | Where christried-feedback is, without `/v1/feedback`. Empty: `https://feedback.christried.me`. | Optional everywhere. The test runners point it at a stand-in (`tests/support/feedback-service.ts`). |
 | `SOURCE_LOOKUP_FIXTURES` | The links the server knows the Source Lookup answer of, as JSON (`server/source-lookup/fixtures.ts`), in place of asking the Source; their images are served from the same fixtures, and a fixture with a `page` is the page the Recipe Finder reads for that link. A Dish added offline has its Source looked up by the server once it arrives, so the tests need to stand in for that. The server refuses to start with it on Vercel production or preview. | Tests only: the test runners set it themselves (`tests/support/source-lookup-fixtures.ts`). **Never** in Vercel. |
 | `MALKOCHEN_VERSION` | The Version the server runs as (`server/version.ts`) in place of `package.json`'s, so the tests see the same one whatever the newest Version is. The server refuses to start with it on Vercel production or preview. | Tests only: the test runners set it themselves. **Never** in Vercel. |
 | `AUTH_DEV_BYPASS` | `1` enables `POST /api/auth/dev/sign-in` (below). The server refuses to start with it on Vercel production or preview. | `.env` locally, optional. The test runners set it themselves. **Never** in Vercel. |
@@ -69,7 +59,8 @@ Staging's variables are set for Preview, on the branch `staging`. Never set ther
 
 The test runners (`tests/api/global-setup.ts`, `tests/e2e/run.ts`) override
 all auth variables, the VAPID keys, the Resend key, Snackbert (`SNACKBERT_URL`
-pointed at its stand-in, `tests/support/snackbert-service.ts`) and the Anthropic
+pointed at its stand-in, `tests/support/snackbert-service.ts`), Feedback
+(`FEEDBACK_URL`, likewise, `tests/support/feedback-service.ts`) and the Anthropic
 key (`ANTHROPIC_BASE_URL` pointed at its stand-in,
 `tests/support/anthropic-service.ts`) with fixed test
 values (`tests/support/test-auth-env.ts`), so CI needs no secrets.
@@ -90,19 +81,23 @@ Google sign-in; only the trip to Google is skipped.
 
 ```bash
 pnpm test       # Vitest: tests/api (builds the app, boots it on a throwaway local database)
+                #   tests/client (client modules with their I/O faked: no browser, no server)
                 #   tests/source-lookup (Source Lookup against recorded upstream fixtures, no network)
                 #   tests/image-store (Image Store against a faked upstream and storage)
                 #   tests/push (push messages and sending against a faked push service)
-                #   and tests/email (the Email Digest and sending it against a faked Resend)
+                #   tests/email (the Email Digest and sending it against a faked Resend)
+                #   and tests/tooling (the test tooling's own rules)
 pnpm test:e2e   # Playwright: dev server on a throwaway local database, runs tests/e2e
 pnpm typecheck
 pnpm lint
 ```
 
-CI (`.github/workflows/ci.yml`) runs on every PR, into `staging` and into `main`, on GitHub-hosted runners against a Postgres service container. Its check **CI** is the one the rulesets require. A PR that changes only docs and Markdown skips lint, typecheck, Vitest and the browser tests, and CI still reports at once. Otherwise: lint, typecheck and Vitest in one job, the browser tests in eight shards beside it. The merge itself starts no second run.
+Tests guard the core (ADR 0016): logic with real branches, a route's data and permissions, and the guards of a credential, a destructive action, the Email Digest on Staging and the production build. Look, layout, motion, texts and languages get no test: an agent looks at the built pages once before a spec merges, and the Operator checks them on Staging. `tests/e2e` is a smoke test of six journeys: signing in and creating a Board (`sign-in`, `several-boards`), inviting someone and both seeing a change (`invite-links`, `sync`), adding a Dish from a link and its Recipe (`add-dish-from-link`, `recipe`), planning and cooking it (`week-plan`, `cooking`), the Shopping List (`shopping-list`), and offline and back (`offline`). A new browser test is added only when a spec asks for it by name.
+
+CI (`.github/workflows/ci.yml`) runs on every PR, into `staging` and into `main`, on GitHub-hosted runners against a Postgres service container. Its check **CI** is the one the rulesets require. A PR that changes only docs and Markdown skips lint, typecheck, Vitest and the browser tests, and CI still reports at once. Otherwise: lint, typecheck and Vitest in one job (`check`), the browser tests in one job beside it (`e2e`). The merge itself starts no second run.
 A browser test whose first try fails leaves a Playwright trace in
 `test-results/`, even if the retry passes; CI uploads them as the
-`e2e-traces-<shard>` artifact (14 days). Open one with
+`e2e-traces` artifact (14 days). Open one with
 `pnpm exec playwright show-trace <trace.zip>`.
 
 Both suites create a `malkochen_test_*` database from `TEST_DATABASE_ADMIN_URL`,
@@ -142,7 +137,10 @@ on the migrated schema until the new one is promoted.
   and a global rule in `main.css` stops keyframe animations.
 - UI text: all of it lives in `app/strings/`, German (`de.ts`, the source),
   English (`en.ts`) and Italian (`it.ts`), each of the type `Strings`, so a
-  missing key fails the type check. Components read the current language's
+  missing key fails the type check. Only German and English are offered
+  (`OFFERED_LANGUAGES` in `shared/language.ts`, #535): Italian is kept complete,
+  in the strings, the Changelog and the Datenschutz, but nobody can reach it.
+  Components read the current language's
   through `useStrings()`: the user's choice under Sprache, else the browser's
   languages
   (`shared/language.ts`; Accept-Language on the server, so the first render

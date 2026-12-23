@@ -4,6 +4,7 @@ import { APIError, createAuthEndpoint, createAuthMiddleware } from 'better-auth/
 import { setSessionCookie } from 'better-auth/cookies'
 import { emailOTP } from 'better-auth/plugins/email-otp'
 import { eq, sql } from 'drizzle-orm'
+import type { H3Event } from 'h3'
 import { z } from 'zod'
 import { USERNAME_MAX, usernameProblem } from '../../shared/username'
 import { db } from '../db'
@@ -261,3 +262,10 @@ export const auth = betterAuth({
 })
 
 export type SessionUser = typeof auth.$Infer.Session.user
+
+// The signed-in user of a request to a public route, or null: never
+// throws, since being signed out is what the route is for.
+export async function optionalUser(event: H3Event): Promise<SessionUser | null> {
+  const session = await auth.api.getSession({ headers: event.headers }).catch(() => null)
+  return session && !signInRefusal(session.user) ? session.user : null
+}

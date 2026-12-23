@@ -1,8 +1,9 @@
-import { and, desc, eq, exists, gt, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, lt, lte, ne, notExists, or, sql } from 'drizzle-orm'
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core'
+import { addDays } from '../../app/board/week-days'
 import { db } from '../db'
-import { board, comment, dish, emailDigest, eventLog, membership, user, vote } from '../db/schema'
-import { digestEmail, type BoardNews, type Email } from '../email'
+import { board, comment, cooking, dish, emailDigest, eventLog, membership, plannedDish, user, vote } from '../db/schema'
+import { digestEmail, type BoardNews, type DigestBoard, type Email } from '../email'
 import { parseServerEnv } from '../env'
 import { mailSender } from './mail'
 import { slugOf } from './addresses'
@@ -20,6 +21,8 @@ export const digestOffered = sendEmails !== null
 
 // Now, in whole milliseconds (emailDigest.coveredUntil).
 const nowInMs = sql<Date>`date_trunc('milliseconds', now())`
+// Today as the app dates everything: a calendar day in Europe/Berlin.
+const todayInBerlin = sql<string>`(now() at time zone 'Europe/Berlin')::date`
 
 // Switched on, the first digest lists what is added from now on. A switch in
 // the event log (#399) only when it was off: a row inserted.
@@ -57,9 +60,10 @@ export interface DigestReport {
 // The daily run: each Member who switched the digest on gets one email
 // listing the Dishes other Members added to their Boards since the last run
 // (and since they joined each Board), and the Comments and Votes they gave
-// on them (#353), if there are any. What it covered is
-// never listed again; a digest that didn't go out is covered by the next
-// run instead.
+// on them (#353), and what is planned on their Boards for today and tomorrow
+// (#490), if there is any of it. What it covered is never listed again, and
+// the plan is told once a day; a digest that didn't go out is covered by the
+// next run instead.
 export async function sendDigests(): Promise<DigestReport> {
   if (!sendEmails) return { covered: 0, sent: 0, failed: 0 }
   const covered = await claimCoverage()
@@ -88,10 +92,11 @@ interface Digest {
   boards: number
 }
 
-// Each digest to send, by user id: everyone with news who may still sign
-// in.
+// Each digest to send, by user id: everyone with news or something planned
+// who may still sign in.
 async function digestEmails(covered: Coverage[]): Promise<Map<string, Digest>> {
-  const news = await newsFor(covered)
+  const [added, planned] = await Promise.all([newsFor(covered), plansFor(covered)])
+  const news = withPlans(added, planned)
   if (news.size === 0) return new Map()
   const recipients = await db
     .select({ id: user.id, email: user.email, name: user.username, emailVerified: user.emailVerified, language: user.language, browserLanguage: user.browserLanguage })
@@ -115,29 +120,39 @@ async function recordDigestsSent(sent: [string, Digest][]): Promise<void> {
   }
 }
 
-// What one run covers for a Member: what was added in (since, until].
+// What one run covers for a Member: what was added in (since, until], and
+// the plan of `today` and the day after, unless a run told it already today.
+// `toldBefore`: the day it was last told on.
 interface Coverage {
   userId: string
   since: Date
   until: Date
+  today: string
+  toldBefore: string | null
 }
 
-// Moves every switched-on Member's coveredUntil on to now, and hands back
-// what each run covers for them: (since, until]. All in one statement: a run
+// Moves every switched-on Member's coveredUntil on to now and planToldOn to
+// today, and hands back what each run covers for them. All in one statement: a run
 // started at the same time covers each of them at most once, as only one of
 // the two finds coveredUntil still where it read it.
 async function claimCoverage(): Promise<Coverage[]> {
   const before = alias(emailDigest, 'before')
   return db
     .update(emailDigest)
-    .set({ coveredUntil: nowInMs })
+    .set({ coveredUntil: nowInMs, planToldOn: todayInBerlin })
     .from(before)
     .where(and(
       eq(before.userId, emailDigest.userId),
       eq(emailDigest.coveredUntil, before.coveredUntil),
       lt(before.coveredUntil, nowInMs),
     ))
-    .returning({ userId: emailDigest.userId, since: before.coveredUntil, until: emailDigest.coveredUntil })
+    .returning({
+      userId: emailDigest.userId,
+      since: before.coveredUntil,
+      until: emailDigest.coveredUntil,
+      today: sql<string>`${emailDigest.planToldOn}::text`,
+      toldBefore: before.planToldOn,
+    })
 }
 
 // A digest that didn't go out: what it covered is covered again by the next run,
@@ -146,11 +161,11 @@ async function uncover(covered: Coverage[]): Promise<void> {
   if (covered.length === 0) return
   await Promise.all(covered.map(c => db
     .update(emailDigest)
-    .set({ coveredUntil: c.since })
+    .set({ coveredUntil: c.since, planToldOn: c.toldBefore })
     .where(and(eq(emailDigest.userId, c.userId), eq(emailDigest.coveredUntil, c.until)))))
 }
 
-// What each Member gets, by user id: per Board they are on (by name), the
+// What is new for each Member, by user id: per Board they are on, the
 // Dishes other Members added in what this run covers for them, and the
 // Comments others wrote and the Votes they gave on its Dishes in it (#353),
 // each newest first. Never on a Dish archived since, nor a Comment deleted
@@ -247,8 +262,67 @@ async function newsFor(covered: Coverage[]): Promise<Map<string, BoardNews[]>> {
   // Newest first; at the same moment, Comments before Votes, as listed.
   ].toSorted((a, b) => b.at.getTime() - a.at.getTime())
   for (const { recipient, found, said } of talk) newsOf(recipient, found).talk.push(said)
-  return new Map([...byRecipient].map(([recipient, boards]) => [
-    recipient,
-    [...boards.values()].toSorted((a, b) => a.board.name.localeCompare(b.board.name, 'de')),
-  ]))
+  return new Map([...byRecipient].map(([recipient, boards]) => [recipient, [...boards.values()]]))
+}
+
+// What is planned (#490), by user id: per Board they are on, its Planned
+// Dishes of today and tomorrow, in the Week Plan's order. A Dish planned
+// twice on a day is named once; one cooked that day already is left out, and
+// so is an Archived Dish. A Member whose plan was told today is left out.
+async function plansFor(covered: Coverage[]): Promise<Map<string, DigestBoard[]>> {
+  const untold = covered.filter(c => c.toldBefore !== c.today)
+  if (untold.length === 0) return new Map()
+  // One statement dated them all, so they share their day.
+  const today = untold[0]!.today
+  const rows = await db
+    .select({
+      recipient: membership.userId,
+      board: { id: board.id, slug: slugOf, name: board.name, emoji: board.emoji },
+      title: dish.title,
+      code: dish.code,
+      day: plannedDish.day,
+    })
+    .from(membership)
+    .innerJoin(board, eq(board.id, membership.boardId))
+    .innerJoin(dish, and(eq(dish.boardId, membership.boardId), isNull(dish.deletedAt)))
+    .innerJoin(plannedDish, eq(plannedDish.dishId, dish.id))
+    .where(and(
+      inArray(membership.userId, untold.map(c => c.userId)),
+      inArray(plannedDish.day, [today, addDays(today, 1)]),
+      notExists(db
+        .select({ id: cooking.id })
+        .from(cooking)
+        .where(and(
+          eq(cooking.dishId, dish.id),
+          isNull(cooking.deletedAt),
+          sql`(${cooking.cookedAt} at time zone 'Europe/Berlin')::date = ${plannedDish.day}`,
+        ))),
+    ))
+    .orderBy(asc(plannedDish.day), asc(plannedDish.position), asc(plannedDish.plannedAt), asc(plannedDish.id))
+
+  const plans = new Map<string, DigestBoard[]>()
+  for (const { recipient, board: found, title, code, day } of rows) {
+    const boards = plans.get(recipient) ?? []
+    plans.set(recipient, boards)
+    let plan = boards.find(b => b.board.id === found.id)
+    if (!plan) boards.push(plan = { board: found, dishes: [], planned: [] })
+    const tomorrow = day !== today
+    if (!plan.planned!.some(p => p.code === code && p.tomorrow === tomorrow)) plan.planned!.push({ title, code, tomorrow })
+  }
+  return plans
+}
+
+// Both together, each Member's Boards by name: a Board with news gets its
+// plan, one with only a plan is listed with that.
+function withPlans(news: Map<string, DigestBoard[]>, plans: Map<string, DigestBoard[]>): Map<string, DigestBoard[]> {
+  return new Map([...new Set([...news.keys(), ...plans.keys()])].map((recipient) => {
+    const boards = news.get(recipient) ?? []
+    const planned = plans.get(recipient) ?? []
+    const planOf = new Map(planned.map(p => [p.board.id, p.planned]))
+    const onlyPlanned = planned.filter(p => !boards.some(b => b.board.id === p.board.id))
+    return [recipient, [
+      ...boards.map(b => ({ ...b, planned: planOf.get(b.board.id) })),
+      ...onlyPlanned,
+    ].toSorted((a, b) => a.board.name.localeCompare(b.board.name, 'de'))]
+  }))
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "email_digest" ADD COLUMN "plan_told_on" date;

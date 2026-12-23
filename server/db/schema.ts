@@ -46,8 +46,8 @@ export const user = pgTable('user', {
   // "auto" (follow the browser) or a language. Only PUT /api/me/language
   // sets it; Better Auth just reads it.
   language: text('language').notNull().default('auto'),
-  // The language their browser asked for last (#328), as malkochen speaks it
-  // (de, en or it); null until one asked. What "auto" means when they aren't
+  // The language their browser asked for last (#328), as malkochen offers it
+  // (de or en; it from before #535, which counts as none); null until one asked. What "auto" means when they aren't
   // there to ask: the Email Digest, Push Notifications. Only the API's guard
   // (server/middleware/auth.ts) sets it; Better Auth just reads it.
   browserLanguage: text('browser_language'),
@@ -138,6 +138,10 @@ export const pushSubscription = pgTable('push_subscription', {
 export const emailDigest = pgTable('email_digest', {
   userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
   coveredUntil: timestamp('covered_until', { withTimezone: true }).notNull(),
+  // The day of the last run that told what is planned for today and tomorrow
+  // (#490), a calendar date in Europe/Berlin: a second run that day tells it
+  // no more. Null until the first.
+  planToldOn: date('plan_told_on', { mode: 'string' }),
 })
 
 // Snackbert (CONTEXT.md, #423): one row per user once Snackbert was asked
@@ -236,6 +240,22 @@ export const clientLimitUse = pgTable('client_limit_use', {
   windowStart: timestamp('window_start', { withTimezone: true }).notNull().defaultNow(),
   calls: integer('calls').notNull().default(1),
 }, t => [primaryKey({ columns: [t.client, t.limited] })])
+
+// The Feedback sent within the last hour (FEEDBACK_LIMITS, #547), which the
+// limits count: who sent it and when, nothing of what it said. Signed in,
+// their account; signed out, a keyed hash of their IP address, never the
+// address (server/feedback/index.ts). Older rows go when the next Feedback
+// is counted, or with the daily cleanup.
+export const feedbackSend = pgTable('feedback_send', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),
+  ipHash: text('ip_hash'),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  index('feedback_send_sent_at_idx').on(t.sentAt),
+  // Exactly one of the two says who.
+  check('feedback_send_one_sender', sql`(${t.userId} is null) <> (${t.ipHash} is null)`),
+])
 
 export const membership = pgTable('membership', {
   boardId: uuid('board_id').notNull().references(() => board.id, { onDelete: 'cascade' }),
@@ -551,6 +571,21 @@ export const dishOpened = pgTable('dish_opened', {
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
   openedAt: timestamp('opened_at', { withTimezone: true }).notNull().defaultNow(),
 }, t => [primaryKey({ columns: [t.dishId, t.userId] })])
+
+// ---------------------------------------------------------------------------
+// The Dish Reminders (CONTEXT.md, #490) each Member got on a Board, one row
+// per Dish named to them (server/utils/dish-reminders.ts): so there is one a
+// week at most, and a Dish named or closed isn't named again for a while.
+
+export const dishReminder = pgTable('dish_reminder', {
+  boardId: uuid('board_id').notNull().references(() => board.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  dishId: uuid('dish_id').notNull().references(() => dish.id, { onDelete: 'cascade' }),
+  // The day it showed, a calendar date in Europe/Berlin as 'YYYY-MM-DD'.
+  shownOn: date('shown_on', { mode: 'string' }).notNull(),
+  // When they closed it; null if they didn't.
+  closedAt: timestamp('closed_at', { withTimezone: true }),
+}, t => [primaryKey({ columns: [t.userId, t.boardId, t.dishId] })])
 
 // ---------------------------------------------------------------------------
 // The event log (#331): what happens on Boards, one row per event, for the

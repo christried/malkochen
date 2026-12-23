@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import type { ChangelogSection } from '~~/shared/changelog'
 
-// One Version's sections on the Changelog page (pages/changelog.vue), or
-// those of "Gerade neu": each under its name in the viewer's language, its
-// entries as a list.
+// One Version's sections on the Changelog page (pages/changelog.vue): each
+// under its name in the viewer's language, its entries as a list.
 // The coloured bar before a section's name is the Accent of its kind.
 defineProps<{ sections: ChangelogSection[] }>()
 const t = useStrings()

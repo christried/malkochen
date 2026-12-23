@@ -11,12 +11,12 @@
 // layer as a manual popover, shown again after each opens so it stays on top.
 //
 // It counts the changes not sent yet (Unsent Changes, #459), offline or
-// while they go out, and says "Alles gesendet" for a moment once the last
+// while they go out, each once the device has stored it, and says "Alles gesendet" for a moment once the last
 // has gone through.
 const t = useStrings()
 const { state } = useConnection()
 const unsent = useUnsentChanges().current
-const waiting = computed(() => unsent.value?.count.value ?? 0)
+const waiting = computed(() => unsent.value?.keptCount.value ?? 0)
 const allSent = ref(false)
 let allSentTimer: ReturnType<typeof setTimeout> | undefined
 watch(() => unsent.value?.lastRun.value, (run) => {

@@ -8,9 +8,8 @@ import type { Me } from '~~/server/utils/people'
 // kept on the user, for every device. If keeping it fails, the app goes
 // back to the one before and says so.
 //
-// Four choices don't fit a 360px phone in equal parts ("Automatisch",
-// "Automatica"), so each takes the room its name needs and they share
-// what's left (#327). The thumb is placed under the chosen one by
+// The choices don't need the same room ("Automatisch" is the long one), so
+// each takes what its name needs and they share what's left (#327). The thumb is placed under the chosen one by
 // measuring it; until it has been (the server's render), the chosen one
 // carries the dark background itself.
 const t = useStrings()

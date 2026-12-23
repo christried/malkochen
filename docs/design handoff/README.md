@@ -2,7 +2,7 @@
 
 Overview page: `../Malkochen Handoff.dc.html` (renders everything below).
 
-Where things are in this repo: this folder holds the whole handoff, every round from R4 on. Each round's "Overview page" below is in `docs/design process files/`, with the other editable design files, which expect this folder next to them as `handoff/`. The offline overviews of R13, R14 and R15 are in `overviews/`.
+Where things are in this repo: this folder holds the whole handoff, every round from R4 on. The offline overviews of R13, R14 and R15 are in `overviews/`.
 
 
 ## 1 · Design tokens
@@ -109,7 +109,7 @@ Overview page: `../Malkochen Recipes.dc.html` (every screen and state, phone 360
 - All other new strings are listed in section 07 of the overview page.
 
 **Where I decided differently from the brief**
-- Editing is its own mode, opened from the Recipe ("Bearbeiten" on the Rezept header, or "Rezept hinzufügen"). The detail's edit mode keeps title, Source and image.
+- Editing is its own mode, opened from the Recipe ("Rezept bearbeiten" on the Rezept header, or "Rezept hinzufügen"). The detail's edit mode keeps title, Source and image.
 - Desktop: the side panel itself becomes the editor. Our rule turns sheets into dialogs at 768px and up; for the Recipe that would put a 620px dialog over the panel.
 - "Rezept finden" and "Rezept hinzufügen" stack on the phone (both labels don't fit a 328px row). Same size and weight; side by side from 400px.
 - Nothing folds. Long Recipes get a sticky "Zutaten / Schritte" switch instead, and Steps are never clamped.
@@ -212,3 +212,39 @@ Overview page: `Malkochen Shopping List.dc.html`, offline as `overviews/R15 Shop
 - "Alles schon auf der Einkaufsliste." has no undo, since nothing changed.
 - Ticked lines stay until someone clears them, so the next person in the shop sees what's done.
 - Open, not designed: a Dish whose Recipe changes after it was put on. Suggestion: the list keeps the old lines (they are text as written).
+
+**As built (#536, #537, checked in #527)**
+
+Every screen and state of #527 was gone through in the running app with its sample content, at 360 and 1280px, light and dark. Where the build differs from the handoff, or settles what the brief left open:
+- An unticked pebble has a `text-muted` border on the list too, as in the IngredientPicker, not `line-strong`: at about 1.4:1 that one all but vanished on a phone in a shop, and the pebble is what says the row can be ticked. `text-muted` clears WCAG's 3:1 in both themes.
+- IngredientPicker: the sheet and popover keep the app's own head (title and ×), so the Dish's image and title are a row under it, not in one line with it. The Ingredients are plain rows without a card or separators: a card in a sheet of the same colour would add an edge and say nothing.
+- Desktop: the title, Sonstiges and "Erledigte entfernen" start and end where the Board's pill and the Week Plan do. The list is at most 1224px wide (1280 less the two gutters) and stays at the left on a wider window; the empty card is centred in the page.
+- A line keeps the room of its pencil and trash on desktop, so its text doesn't wrap anew when the pointer comes.
+- "Eintrag ändern" is 48px high inside a 56px row, so the lines below stay where they are when it opens.
+- A Dish's line that this Member has not sent yet says "Noch nicht gesendet" under its text, as on the Board. The bar at the top counts it once the device has stored it.
+- A Dish whose Recipe changed after it was put on: the list keeps the old lines, as suggested above (ADR 0015).
+- In the app's third language, Italian, every string is there, though Italian isn't offered at the moment (#535).
+
+## 12 · Bringing Dishes back to mind (#490), as built
+No Claude Design round: designed in code from the existing kit, tokens and cast, phone 360 first, light and dark. Nothing in `tokens.json` or `assets/` changed.
+
+### Email Digest: "Heute und morgen geplant"
+- **Where:** in a Board's white block, after its new Dishes and "Im Verlauf", above "Board öffnen": the same small muted heading and list as "Im Verlauf". One line per Dish, its title the link: "Heute: Linsensuppe", "Morgen: Dal".
+- **What:** the Board's Planned Dishes of today and tomorrow in German time, in the Week Plan's order, whoever planned them. A Dish planned twice on a day is named once; one already cooked that day is left out. Who cooks isn't named: the Week Plan says so.
+- **When:** in any Digest that goes out, and with nothing new also on its own. At most once a day per Member, however often the job runs.
+- **Wording:** subject with nothing new "2 Gerichte geplant in 🍜 Kochclub", preview line "Heute und morgen geplant: Linsensuppe, Dal". Intro with a plan only "Das steht auf deinen Boards an:", with both "Das ist seit gestern auf deinen Boards dazugekommen, und das steht an:".
+
+### Dish Reminder: "Lange nicht gekocht"
+- **Where:** a card in the flow at the top of the Columns view, above the Column headline on a phone and above the lanes from 768px (at most 440px wide there). Not in "Woche", "Einkauf" or the search. It is there with the Board's first paint, so nothing moves under a finger.
+- **Anatomy:** `surface`, `radius.card`, `shadow.card`, 12px inside. The Dish's image 92px (`radius.thumb`); beside it "Lange nicht gekocht" (small, muted), the title (title-s, two lines at most), "Zuletzt im August" (small, muted; with the year when it isn't this one), and "Einplanen" as a quiet `surface-muted` pill. A 44px "Ausblenden" (×) at the top right. The whole card opens the Dish detail. No mascot, no accent colour, no count of days: it brings a Dish back to mind and asks for nothing.
+- **Behaviour:** "Einplanen" opens the Week Plan's day picker (a sheet, from 1200px a popover), then the usual toast "Für morgen eingeplant." with "Rückgängig", which also brings the card back. Without the Permission to move Dishes there is no "Einplanen". Planned, cooked or hidden, the card folds (settle, 480ms) and the Board moves up; reduced motion: it fades.
+- **How often:** CONTEXT.md, Dish Reminder. Kept on the server, so hidden on one device is hidden on all. A Board opened without a connection shows none.
+
+### Recap: "Rückblick"
+- **Where:** a page of its own per Board at `/b/<Board>/recap`, built as Board settings is: back button, at most 560px wide, on the page's own background; the Board's emoji and name under the title. The way there is a small `surface` pill with a bar chart icon at the top of the Gekocht Column, once anything on the Board was cooked.
+- **The year:** a card on the Gekocht green (`sage` 32 % into `surface`), 20px inside: the year, "26× gekocht" (display-m), "10 verschiedene Gerichte", "11 neu auf dem Board" (small, muted), and Topfbert happy at the bottom right. Two 44px buttons go to the year before and after; only years with a Cooking are there, so a year without is passed over. It opens on the latest. The year is in the address, so coming back from a Dish finds it again.
+- **"Monat für Monat":** twelve `sage` columns, 16px (24px from 768px), up to 108px high, their count on top; no axis, as every count is there to read. A month without Cookings shows its letter and nothing else, and no month is called out. Below 768px the months are one letter each, above in short ("Jan"). Going to another year the columns grow or shrink into place (settle); reduced motion: at once. Screen readers hear a list: "März: 3× gekocht".
+- **"Am häufigsten gekocht"** (cooked twice or more that year) and **"Zum ersten Mal gekocht"** (the latest first): rows with the Dish's image 48px, title and "7×" or the month, each opening the Dish detail. Five at first, then "Alle 8 zeigen". A list with nothing in it isn't there.
+- **"Wer gekocht hat":** the Members' Profile Pictures and names, in the Members' order and without numbers: nobody is ranked, and nobody missing is pointed out.
+- **Nothing cooked yet:** Topfbert waving, "Hier entsteht der Rückblick.", "Nach dem ersten „Gekocht ✓“ steht hier, was es auf diesem Board gab."
+- **Without a connection:** read from the Board kept on the device; a Board never opened there says "Das braucht Netz.", as its own page does.

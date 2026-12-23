@@ -100,7 +100,10 @@ useHead({ title: () => `${headline.value} · ${t.app.name}` })
       >
         {{ t.userSettings.signOut }}
       </button>
-      <LegalLinks class="justify-center" />
+      <div class="flex flex-wrap items-center justify-center gap-x-2">
+        <LegalLinks class="justify-center" />
+        <FeedbackLink />
+      </div>
     </footer>
   </div>
 </template>

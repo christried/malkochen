@@ -117,7 +117,8 @@ async function addLate(event: H3Event, boardId: string, raw: unknown): Promise<A
 
 // The Recipe Finder's search of the Dish just added, started after the answer.
 function startSearch(event: H3Event, dishId: string, lookingSince: Date, userId: string) {
-  afterAnswering(event, () => searchAfterAdding(dishId, lookingSince, userId), 'recipe-search')
+  const language = callerLanguage(event)
+  afterAnswering(event, () => searchAfterAdding(dishId, lookingSince, userId, language), 'recipe-search')
 }
 
 // A repeat of a Dish added offline (its first answer was lost) names the Dish

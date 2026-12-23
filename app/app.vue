@@ -11,5 +11,6 @@ const staging = useRuntimeConfig().public.staging
   <SplashScreen />
   <AppTooltip />
   <LeavingQuestion />
+  <FeedbackSheet />
   <StagingLabel v-if="staging" />
 </template>

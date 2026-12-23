@@ -514,7 +514,6 @@ function onSwipeEnd(event: PointerEvent) {
 
     <div
       class="relative"
-      :class="{ 'desktop:min-h-[calc(100dvh-250px)]': true }"
     >
       <EmptyWeek
         v-if="isEmpty && !drag"
@@ -526,7 +525,7 @@ function onSwipeEnd(event: PointerEvent) {
       <Transition :name="`week-${direction}`">
         <div
           :key="shownMonday"
-          class="days mt-1.5 flex flex-col gap-4 desktop:mt-0 desktop:grid desktop:grid-cols-week desktop:items-stretch desktop:gap-3"
+          class="days mt-1.5 flex flex-col gap-4 desktop:mt-0 desktop:grid desktop:min-h-[calc(100dvh-250px)] desktop:grid-cols-week desktop:items-stretch desktop:gap-3"
           :class="{ entering }"
           data-testid="week-days"
         >
@@ -570,6 +569,7 @@ function onSwipeEnd(event: PointerEvent) {
                 </template>
                 <template #action>
                   <CookButton
+                    class="h-9 px-3.5 desktop:h-7 desktop:gap-0.5 desktop:px-2.5 desktop:text-[13px]"
                     :filled="item.entry.cooked"
                     @cook="origin => emit('cook', item.entry!.dish.id, origin)"
                   />

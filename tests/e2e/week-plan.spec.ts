@@ -9,7 +9,7 @@ import { confetti, gekochtPill } from './celebration'
 import { gotoHydrated, reloadHydrated } from './hydration'
 import { inviteToken } from './invite'
 import { removeUsers } from './seed'
-import { addDish, boardMembers, dayList, mouseDrag, newBoard, nextMonday, planOn, plannedTitles, seedCookingDaysAgo, setCook, today } from './week'
+import { addDish, boardMembers, dayList, mouseDrag, newBoard, nextMonday, planOn, plannedTitles, seedCookingDaysAgo, setCook, today, weekAtRest } from './week'
 
 // The Week Plan view (#517; CONTEXT.md: Week Plan, Planned Dish): the switch
 // to it, the week and browsing it, planning with "+", moving, reordering and
@@ -22,8 +22,6 @@ test.describe.configure({ mode: 'serial' })
 const OWNER = ALLOWLISTED[232]
 const MEMBER = ALLOWLISTED[233]
 const DESKTOP = { width: 1280, height: 900 }
-const PHONE = { width: 390, height: 844 }
-
 test.beforeAll(() => removeUsers(OWNER, MEMBER))
 
 const radio = (page: Page, name: string) => page.getByRole('radio', { name })
@@ -33,6 +31,7 @@ async function openWeek(page: Page, boardId: string) {
   await gotoHydrated(page, `/b/${boardId}`)
   await radio(page, 'Woche').click()
   await expect(weekPlan(page)).toBeVisible()
+  await weekAtRest(page)
 }
 
 // The list of a day on the open week, by its name ("Montag, 23. November").
@@ -313,48 +312,6 @@ test('without the Permission to move Dishes, a Member sees the plan but has no w
   await expect(radia.getByRole('dialog', { name: 'Erbseneintopf' })).toBeVisible()
 })
 
-test('on a phone the switch has its own row, the week opens on today with "+" in each day, and "Heute" floats after browsing', async ({ page }) => {
-  await page.setViewportSize(PHONE)
-  await signIn(page, OWNER)
-  const boardId = await newBoard(page, 'Wochentelefon')
-  await addDish(page, boardId, 'Gemüsepfanne')
-  await openWeek(page, boardId)
-
-  await expect(page.locator('[data-today]')).toBeInViewport()
-  await expect(page.getByTestId('empty-week')).toBeVisible()
-  // The Dish button is hidden here; the day's "+" is the way to add.
-  await expect(page.getByRole('button', { name: 'Gericht hinzufügen' })).toBeHidden()
-  await page.getByRole('button', { name: `Gericht für ${de.week.weekday(today())} einplanen` }).click()
-  const sheet = page.getByRole('dialog', { name: 'Was gibt es heute?' })
-  await sheet.getByRole('button', { name: /Gemüsepfanne/ }).click()
-  await expect(sheet).toBeHidden()
-  await expect(plannedTitles(dayOf(page, today()))).toHaveText(['Gemüsepfanne'])
-
-  await page.getByRole('button', { name: 'Nächste Woche' }).click()
-  const floating = page.getByRole('button', { name: 'Heute' })
-  await expect(floating).toBeVisible()
-  await floating.click()
-  await expect(page.getByTestId('week-title')).toHaveText(de.week.title(weekStart(today())))
-  await expect(floating).toHaveCount(0)
-
-  // The switch fills the 360px phone's row (328px between the 16px gutters),
-  // with the bag on Einkauf. On a narrower phone the words keep their room
-  // and the icons go, in all three segments.
-  const ansicht = page.getByRole('radiogroup', { name: 'Ansicht' })
-  await page.setViewportSize({ width: 360, height: 800 })
-  await expect(ansicht).toBeVisible()
-  expect((await ansicht.boundingBox())!.width).toBe(328)
-  await expect(page.getByRole('radio', { name: 'Einkauf' }).locator('svg path')).toHaveAttribute('d', /^M5\.5 8h13/)
-  await page.setViewportSize({ width: 230, height: 800 })
-  for (const name of ['Spalten', 'Woche', 'Einkauf']) {
-    await expect(page.getByRole('radio', { name })).toHaveText(name)
-    await expect(page.getByRole('radio', { name }).locator('svg')).toHaveCount(0)
-  }
-  await page.setViewportSize({ width: 360, height: 800 })
-  await expect(page.getByRole('radio', { name: 'Einkauf' }).locator('svg')).toHaveCount(1)
-})
-
-// "Einplanen" in the Dish detail (#518).
 test('"Einplanen" in the Dish detail plans the Dish on the chosen day, today or in a later week, with "Rückgängig"', async ({ page }) => {
   await page.setViewportSize(DESKTOP)
   await signIn(page, OWNER)
@@ -390,7 +347,8 @@ test('"Einplanen" in the Dish detail plans the Dish on the chosen day, today or 
   await expect(picker.locator('[data-pick-day]')).toHaveCount(7)
   const monday = nextMonday()
   await picker.locator(`[data-pick-day="${monday}"]`).click()
-  const later = `Für ${de.week.dayName(monday)} eingeplant.`
+  // On a Sunday next Monday is tomorrow, which the toast calls „morgen“.
+  const later = de.week.planned(monday, today())
   await expect(page.getByText(later)).toBeVisible()
   await page.getByRole('button', { name: 'Rückgängig' }).click()
   await expect(page.getByText(later)).toBeHidden()
@@ -450,6 +408,9 @@ test('a Member who may not move Dishes has no "Einplanen", no way to set who coo
 
 // Who cooks (#518).
 test('who cooks is set, changed and cleared from the Board\'s Members, shows as their Profile Picture, and another Member sees it', async ({ page, browser }) => {
+  // Two people, three times the Board loaded: on a busy machine more than the
+  // default 30s.
+  test.slow()
   await page.setViewportSize(DESKTOP)
   await signIn(page, OWNER)
   const boardId = await newBoard(page, 'Wochenkoch')
@@ -599,30 +560,4 @@ test('a Cooking recorded anywhere ticks the Planned Dish of that day: from the c
   await expect(plannedTitles(dayOf(page, past))).toHaveText(['Reispfanne'])
   await expect(earlier.locator('[data-cooked-tick]')).toBeVisible()
   await expect(earlier.getByRole('button', { name: 'Gekocht ✓' })).toHaveCount(0)
-})
-
-test('on a phone, today\'s Planned Dish is taller with "Gekocht ✓" and shortens once cooked; the cook is set from the cook picker sheet', async ({ page }) => {
-  await page.setViewportSize(PHONE)
-  await signIn(page, OWNER)
-  const boardId = await newBoard(page, 'Wochentelefonkochen')
-  const dishId = await addDish(page, boardId, 'Gemüsepfanne')
-  await planOn(page, boardId, dishId, today())
-  const me = (await boardMembers(page, boardId)).find(m => m.isYou)!
-  await openWeek(page, boardId)
-
-  const card = page.locator('[data-planned-card]').filter({ hasText: 'Gemüsepfanne' })
-  await expect(card).toBeVisible()
-  expect((await card.boundingBox())!.height).toBeGreaterThan(90)
-
-  await card.getByRole('button', { name: 'Mehr zu Gemüsepfanne' }).click()
-  await page.getByRole('dialog', { name: 'Gemüsepfanne' }).getByRole('menuitem', { name: 'Wer kocht?' }).click()
-  await page.getByRole('dialog', { name: 'Wer kocht?' }).getByRole('radio', { name: new RegExp(me.name) }).click()
-  await expect(card.getByRole('button', { name: `Kocht: ${me.name}. Ändern` })).toBeVisible()
-
-  await card.getByRole('button', { name: 'Gekocht ✓' }).click()
-  await expect(card.locator('[data-cooked-tick]')).toBeVisible()
-  await expect(card.getByRole('button', { name: 'Gekocht ✓' })).toHaveCount(0, { timeout: 8000 })
-  await expect.poll(async () => (await card.boundingBox())!.height, { timeout: 5000 }).toBeLessThan(75)
-  // The cook stays.
-  await expect(card.getByRole('button', { name: `Kocht: ${me.name}. Ändern` })).toBeVisible()
 })

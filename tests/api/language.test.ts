@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { ALLOWLISTED, anonymous, signIn, type Caller } from './client'
+import { databaseRows } from './time-travel'
 
 // The language a user picks under Sprache in Your Settings (#326): stored on
 // the user, so it follows them to every device, and carried in the session.
@@ -39,14 +40,13 @@ test('a chosen language is kept, for every device the user signs in on', async (
   expect((await me(otherDevice)).language).toBe('en')
 })
 
-test('Italian can be chosen (#327)', async () => {
+// Italian is no longer offered (#535).
+test('Italian chosen before counts as "auto"', async () => {
   const payne = await signIn(PAYNE)
+  await databaseRows('update "user" set language = $1 where email = $2', ['it', PAYNE])
 
-  const res = await choose(payne, 'it')
-
-  expect(res.status).toBe(200)
-  expect((await res.json() as Me).language).toBe('it')
-  expect((await me(payne)).language).toBe('it')
+  expect((await me(payne)).language).toBe('auto')
+  await choose(payne, 'auto')
 })
 
 test('the session carries it', async () => {
@@ -69,6 +69,7 @@ test('"auto" can be chosen again', async () => {
 test.each([
   ['no language', undefined],
   ['a language malkochen doesn\'t speak', 'fr'],
+  ['Italian, no longer offered (#535)', 'it'],
   ['a regional tag', 'en-GB'],
   ['upper case', 'EN'],
   ['a number', 1],

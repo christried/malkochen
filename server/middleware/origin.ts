@@ -1,4 +1,4 @@
-import { parseServerEnv } from '../env'
+import { APP_ORIGIN } from '../utils/app-origin'
 
 // Refuses writes to /api/** from any origin but the app's own (#193).
 // SameSite=Lax on the session cookie only separates sites, and every
@@ -8,7 +8,6 @@ import { parseServerEnv } from '../env'
 // two on every write, so a request with neither isn't a forged one from a
 // page (the API tests, curl, server-side rendering's in-process calls) and is
 // let through.
-const APP_ORIGIN = new URL(parseServerEnv(process.env).BETTER_AUTH_URL).origin
 const READS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 function fromOwnOriginOrNoBrowser(origin: string | undefined, fetchSite: string | undefined): boolean {

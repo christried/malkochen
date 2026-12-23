@@ -20,8 +20,6 @@ export interface Release {
 }
 
 export interface Changelog {
-  // What's live but in no Version yet ("Gerade neu"); empty for none.
-  unreleased: ChangelogSection[]
   // Newest first, as the file lists them.
   versions: Release[]
 }
@@ -37,7 +35,7 @@ const CARRIED_ON = /^\s+(\S.*)$/
 // the page couldn't show: a section Keep a Changelog doesn't name, a
 // Version without a date, an entry outside a section.
 export function parseChangelog(text: string): Changelog {
-  const changelog: Changelog = { unreleased: [], versions: [] }
+  const changelog: Changelog = { versions: [] }
   let sections: ChangelogSection[] | null = null
   let entries: string[] | null = null
   for (const line of text.split(/\r?\n/)) {
@@ -45,10 +43,6 @@ export function parseChangelog(text: string): Changelog {
     if (version) {
       const [, number, date] = version
       entries = null
-      if (number === 'Unreleased') {
-        sections = changelog.unreleased
-        continue
-      }
       if (!date) throw new Error(`Changelog: Version ${number} has no date`)
       sections = []
       changelog.versions.push({ version: number!, date, sections })
@@ -74,7 +68,6 @@ export function parseChangelog(text: string): Changelog {
   }
   const filled = (list: ChangelogSection[]) => list.filter(({ entries }) => entries.length)
   return {
-    unreleased: filled(changelog.unreleased),
     versions: changelog.versions.map(release => ({ ...release, sections: filled(release.sections) })),
   }
 }
@@ -97,8 +90,7 @@ export function newerVersion(current: string, seen: string | null): boolean {
 }
 
 // The Versions the Changelog Popup lists (#406): every one newer than the
-// `seen` one, in the file's order (newest first). What is live but in no
-// Version yet ("Gerade neu") is not among them.
+// `seen` one, in the file's order (newest first).
 export function unseenReleases(changelog: Changelog, seen: string | null): Release[] {
   return changelog.versions.filter(({ version }) => newerVersion(version, seen))
 }

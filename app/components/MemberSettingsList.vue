@@ -34,7 +34,7 @@ const t = useStrings()
       <span
         v-if="member.isOwner"
         class="shrink-0 rounded-chip bg-butter px-2.5 py-1 text-caption text-on-accent"
-      ><span aria-hidden="true">👑 </span>{{ t.settings.owner }}</span>
+      >{{ t.settings.owner }}</span>
       <button
         v-else-if="isOwner && !member.isYou"
         type="button"
