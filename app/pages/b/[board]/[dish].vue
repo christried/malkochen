@@ -255,7 +255,7 @@ function onSaved(result: BoardResult) {
   editing.value = false
 }
 
-// Editing the Recipe (#496). Opened from "Bearbeiten" or "Rezept hinzufügen":
+// Editing the Recipe (#496). Opened from "Rezept bearbeiten" or "Rezept hinzufügen":
 // where it was scrolled to is remembered for the way back. Saving goes
 // through the Board module; a Recipe saved while malkochen doesn't answer is
 // kept as an Unsent Change and closes the editor all the same (the section

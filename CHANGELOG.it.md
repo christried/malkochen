@@ -14,6 +14,7 @@ Cosa è cambiato in malkochen per chi lo usa, dal più recente. Nell'app sotto "
 ### Changed
 
 - Il Trova ricette ti dà la ricetta nella tua lingua, tedesco o inglese. Quantità e unità restano come sono scritte.
+- Il pulsante della ricetta ora si chiama Modifica ricetta, così si distingue dalla modifica del piatto.
 - L’informativa sulla privacy ora nomina anche il feedback, la traduzione delle ricette e ciò che usano l’email della sera e il promemoria sulla bacheca.
 
 ### Removed

@@ -431,7 +431,7 @@ export const en: Strings = {
   },
   recipe: {
     heading: 'Recipe',
-    edit: 'Edit',
+    edit: 'Edit recipe',
     add: 'Add recipe',
     ingredients: 'Ingredients',
     steps: 'Steps',

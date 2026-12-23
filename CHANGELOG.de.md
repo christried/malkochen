@@ -14,6 +14,7 @@ Was sich bei malkochen für die geändert hat, die es nutzen, das Neueste zuerst
 ### Changed
 
 - Der Rezeptfinder gibt dir das Rezept in deiner Sprache, Deutsch oder Englisch. Mengen und Einheiten bleiben, wie sie dastehen.
+- Unter einem Rezept heißt der Knopf jetzt Rezept bearbeiten, damit er sich vom Bearbeiten des Gerichts unterscheidet.
 - Die Datenschutzerklärung nennt jetzt auch das Feedback, die Übersetzung der Rezepte und was die E-Mail am Abend und die Erinnerung auf dem Board nutzen.
 
 ### Removed

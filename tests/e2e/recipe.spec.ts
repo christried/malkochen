@@ -142,7 +142,7 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   expect((await page.request.patch(`/api/dishes/${dishes['Bohnentopf']}`, { data: { recipe: { ingredients: ['Bohnen'], steps: ['Kochen.'] } } })).status()).toBe(200)
   const detail = await openDish(page, boardId, 'Bohnentopf')
 
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   // No dialog on top of the panel: its contents are the editor.
   const editor = detail.locator('[data-recipe-editor]')
   await expect(editor).toBeVisible()
@@ -156,7 +156,7 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   await expect(detail.getByRole('heading', { name: 'Bohnentopf', level: 1 })).toBeVisible()
 
   // Changed, it asks; "Weiter bearbeiten" stays, "Verwerfen" leaves.
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   await editor.getByRole('textbox', { name: 'Zutat 1' }).fill('Kidneybohnen')
   await editor.getByRole('button', { name: 'Abbrechen' }).click()
   const question = page.getByRole('dialog', { name: 'Änderungen verwerfen?' })
@@ -172,7 +172,7 @@ test('on a wide screen the panel becomes the editor, and leaving it with changes
   await expect(detail.locator('[data-recipe-list="ingredients"] [data-recipe-line]')).toHaveText(['Bohnen'])
 
   // Saved, the lines are the Recipe, and removing one can be taken back.
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   await editor.getByRole('button', { name: 'Zutat hinzufügen' }).click()
   await page.keyboard.type('Lorbeer')
   await editor.getByRole('button', { name: 'Kochen. entfernen' }).click()
@@ -190,7 +190,7 @@ test('Escape right after "Weiter bearbeiten" asks again, before the browser has 
   const { boardId, dishes } = await sharedBoard(page, browser, 'Rezeptfrage', ['Bohnentopf'])
   expect((await page.request.patch(`/api/dishes/${dishes['Bohnentopf']}`, { data: { recipe: { ingredients: ['Bohnen'], steps: [] } } })).status()).toBe(200)
   const detail = await openDish(page, boardId, 'Bohnentopf')
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   const editor = detail.locator('[data-recipe-editor]')
   await editor.getByRole('textbox', { name: 'Zutat 1' }).fill('Kidneybohnen')
   await editor.getByRole('button', { name: 'Abbrechen' }).click()
@@ -222,7 +222,7 @@ test('a line is dragged by its grip with the mouse, and moved with Alt+↑/↓ f
   const { boardId, dishes } = await sharedBoard(page, browser, 'Rezept sortieren', ['Mohnkuchen'])
   expect((await page.request.patch(`/api/dishes/${dishes['Mohnkuchen']}`, { data: { recipe: { ingredients: ['Mohn', 'Mehl', 'Zucker', 'Butter'], steps: [] } } })).status()).toBe(200)
   const detail = await openDish(page, boardId, 'Mohnkuchen')
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   const editor = detail.locator('[data-recipe-editor]')
   await expect(editor.getByRole('textbox', { name: 'Zutat 4' })).toBeVisible()
 
@@ -264,7 +264,7 @@ test('on a touch screen a line is lifted by a long press on its grip, not by a t
   const { boardId, dishes } = await sharedBoard(page, browser, 'Rezept berühren', ['Apfelkuchen'])
   expect((await page.request.patch(`/api/dishes/${dishes['Apfelkuchen']}`, { data: { recipe: { ingredients: ['Äpfel', 'Mehl', 'Zimt'], steps: [] } } })).status()).toBe(200)
   const detail = await openDish(page, boardId, 'Apfelkuchen')
-  await detail.getByRole('button', { name: 'Bearbeiten' }).last().click()
+  await detail.getByRole('button', { name: 'Rezept bearbeiten' }).click()
   const editor = page.getByRole('dialog', { name: 'Rezept' })
   const grip = editor.getByRole('button', { name: 'Äpfel verschieben' })
   const box = (await grip.boundingBox())!
