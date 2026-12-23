@@ -109,7 +109,7 @@ Overview page: `../Malkochen Recipes.dc.html` (every screen and state, phone 360
 - All other new strings are listed in section 07 of the overview page.
 
 **Where I decided differently from the brief**
-- Editing is its own mode, opened from the Recipe ("Bearbeiten" on the Rezept header, or "Rezept hinzufügen"). The detail's edit mode keeps title, Source and image.
+- Editing is its own mode, opened from the Recipe ("Rezept bearbeiten" on the Rezept header, or "Rezept hinzufügen"). The detail's edit mode keeps title, Source and image.
 - Desktop: the side panel itself becomes the editor. Our rule turns sheets into dialogs at 768px and up; for the Recipe that would put a 620px dialog over the panel.
 - "Rezept finden" and "Rezept hinzufügen" stack on the phone (both labels don't fit a 328px row). Same size and weight; side by side from 400px.
 - Nothing folds. Long Recipes get a sticky "Zutaten / Schritte" switch instead, and Steps are never clamped.

@@ -506,7 +506,7 @@ export const de = {
   // (RecipeSection), edited in its own mode (RecipeEditor).
   recipe: {
     heading: 'Rezept',
-    edit: 'Bearbeiten',
+    edit: 'Rezept bearbeiten',
     add: 'Rezept hinzufügen',
     ingredients: 'Zutaten',
     steps: 'Schritte',

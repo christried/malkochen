@@ -14,6 +14,7 @@ What changed in malkochen for the people using it, newest first. Shown in the ap
 ### Changed
 
 - The Recipe Finder gives you a recipe in your language, German or English. Amounts and units stay as they were written.
+- The button at a recipe is now called Edit recipe, so you can tell it from editing the dish.
 - The privacy policy now covers feedback, the recipe’s translation, and what the evening email and the reminder on the board use.
 
 ### Removed

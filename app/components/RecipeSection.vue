@@ -5,7 +5,7 @@ import { prefersReducedMotion, wait } from '~/utils/motion'
 
 // A Dish's Recipe in its detail (handoff RecipeSection; CONTEXT.md: Recipe),
 // after the share row and before the Dish History: "Rezept" with
-// "Bearbeiten" (for a Member who may edit the Dish) and the Recipe's
+// "Rezept bearbeiten" (for a Member who may edit the Dish) and the Recipe's
 // Ingredients and Steps as two lists, each only if it has lines. Under them,
 // "Rezept von <site>" for a Recipe found at another page than the Source.
 // Without a Recipe a Member who may edit sees the dashed "Rezept hinzufügen"
@@ -196,12 +196,12 @@ const quietButton = 'transition-transform duration-tap ease-tap active:scale-95 
         class="flex flex-col gap-3.5"
       >
         <div
-          class="flex min-h-10 items-center gap-2.5"
+          class="flex min-h-10 flex-wrap items-center justify-end gap-x-2.5 gap-y-2"
           :style="rise ? { animation: 'r13-fade 240ms ease both' } : undefined"
         >
           <h2
           :id="headingId"
-          class="min-w-0 flex-1 font-display text-title-m"
+          class="min-w-fit flex-1 font-display text-title-m"
         >
           {{ t.recipe.heading }}
         </h2>

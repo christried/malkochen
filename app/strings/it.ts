@@ -445,7 +445,7 @@ export const it: Strings = {
   },
   recipe: {
     heading: 'Ricetta',
-    edit: 'Modifica',
+    edit: 'Modifica ricetta',
     add: 'Aggiungi ricetta',
     ingredients: 'Ingredienti',
     steps: 'Passaggi',
